@@ -5863,7 +5863,8 @@ async function pollFull() {
     $('fsStatus').innerHTML = j.running || j.finished_at
       ? `${esc(j.phase || '')} ${j.total ? `<b>${j.done} de ${j.total}</b>` : ''}${(j.errors || []).length ? ` · <span class="err-t">${esc(j.errors.join(' · '))}</span>` : ''}${!j.running && fsData.updated_at ? ` · actualizado ${new Date(fsData.updated_at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}`
       : fsData.updated_at ? `Actualizado ${new Date(fsData.updated_at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '';
-    $('fsRefresh').disabled = !!j.running; $('faRefresh').disabled = !!j.running; $('faStatus').innerHTML = $('fsStatus').innerHTML;
+    $('fsRefresh').disabled = !!j.running; $('faRefresh').disabled = !!j.running; $('faStatus').innerHTML = $('fsStatus').innerHTML + (j.age && j.age.total ? `<div style="margin-top:4px">Antigüedad calculada: <b>${j.age.known} de ${j.age.total}</b> productos${j.age.known < j.age.total ? ' · Mercado Libre deja consultar de a poco: se completa sola cada 20 minutos' + (j.age.running ? ' (calculando ahora…)' : '') : ''}</div>` : '');
+    if (j.age && j.age.running && !j.running) fsTimer = setTimeout(async () => { await pollFull(); loadFullStock(); }, 5000);
     if (j.running) fsTimer = setTimeout(async () => { await pollFull(); }, 1500);
     else if (j.finished_at && (!fsData.updated_at || new Date(fsData.updated_at) < new Date(j.finished_at) - 5000)) loadFullStock();
   } catch { /* sin conexión */ }
@@ -5911,7 +5912,7 @@ function renderFullAge() {
 }
 $('faFilter').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; faFilter = b.dataset.f; renderFullAge(); };
 $('faAccount').onchange = renderFullAge; $('faQ').oninput = renderFullAge;
-$('faRefresh').onclick = () => $('fsRefresh').click();
+$('faRefresh').onclick = async () => { $('fsRefresh').click(); };
 $('faRows').onclick = async (e) => {
   const b = e.target.closest('[data-faexp]'); if (!b) return;
   const i = (fsData.inventories || []).find(x => x.inventory_id === b.dataset.faexp); if (!i) return;
