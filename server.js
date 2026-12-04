@@ -1455,6 +1455,14 @@ app.post('/api/messages', async (req, res) => {
   res.json({ ok: true, sent: results.filter(r => r.ok).length, failed: results.filter(r => !r.ok).length, results });
 });
 
+// Solo dueño y solo lectura: consulta al depósito de Full para revisar qué informa Mercado Libre
+app.get('/api/debug-full', async (req, res) => {
+  const path = String(req.query.path || '');
+  if (!/^\/(stock\/fulfillment\/|inventories\/)/.test(path)) return res.status(400).json({ ok: false, error: 'ruta no permitida' });
+  const acc = store.getAccounts().find(a => String(a.user_id) === String(req.query.acc)) || store.getAccounts()[0];
+  const r = await require('./lib/ml').get(acc, path.replace(/\{seller\}/g, acc.user_id));
+  res.json({ ok: r.ok, status: r.status, account: acc.nickname, data: r.data });
+});
 app.get('/api/debug/:shipmentId', async (req, res) => {
   try { res.json(await ml.debug(req.params.shipmentId)); } catch (e) { res.status(500).json({ error: e.message }); }
 });
