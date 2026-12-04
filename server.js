@@ -1508,7 +1508,7 @@ async function backfillSaleDates(until = Infinity) {
   }
 }
 // En Vercel: cada vez que alguien usa el panel se fija qué toca actualizar (con la última vez guardada en la base).
-const EVERY = { health: 6 * 3600e3, funnel: 20 * 3600e3, competition: 20 * 3600e3, listings: 12 * 3600e3, claims: 20 * 60e3, questions: 10 * 60e3, sales: 15 * 60e3, woo: 15 * 60e3, costs: 6 * 3600e3, web: 6 * 3600e3, manuals: 24 * 3600e3, backfill: 24 * 3600e3, social: 5 * 60e3, together: 6 * 3600e3 };
+const EVERY = { health: 6 * 3600e3, funnel: 20 * 3600e3, competition: 20 * 3600e3, listings: 12 * 3600e3, claims: 20 * 60e3, questions: 10 * 60e3, sales: 15 * 60e3, woo: 15 * 60e3, costs: 6 * 3600e3, web: 6 * 3600e3, manuals: 24 * 3600e3, backfill: 24 * 3600e3, social: 5 * 60e3, together: 6 * 3600e3, fullage: 20 * 60e3 };
 let autoBusy = false;
 function autoTasks(force = false) {
   if (autoBusy || MISSING.length) return [];
@@ -1532,6 +1532,7 @@ function autoTasks(force = false) {
     if (due('manuals') || (store.getManuals().partial && now - new Date(j.last_manuals || 0).getTime() > 10 * 60e3)) { stamp.last_manuals = new Date().toISOString(); if (manuals.sync({})) runs.push(manuals.lastRun()); }
     if (due('social')) { stamp.last_social = new Date().toISOString(); runs.push(bg(require('./lib/social').push({ refresh: true }).catch(e => console.log('Avisos web:', e.message)))); }
     if (due('together')) { stamp.last_together = new Date().toISOString(); runs.push(bg(require('./lib/together').push().catch(e => console.log('Se compran juntos:', e.message)))); }
+    if (due('fullage') && (store.getFull() || {}).inventories) { stamp.last_fullage = new Date().toISOString(); runs.push(bg(require('./lib/fullage').tick().catch(e => console.log('Antigüedad Full:', e.message)))); }
     if (due('backfill')) { stamp.last_backfill = new Date().toISOString(); runs.push(bg(backfillSaleDates(deadline()))); }
     if (Object.keys(stamp).length) store.saveJobs(stamp);
   } finally { autoBusy = false; }
