@@ -1304,6 +1304,7 @@ app.post('/api/full/refresh', (req, res) => {
   if (!store.getAccounts().length) return res.status(400).json({ ok: false, error: 'No hay cuentas conectadas.' });
   res.json({ ok: full.refresh() || false, busy: true });
 });
+app.put('/api/full/:inv/expiry', (req, res) => { try { res.json({ ok: true, expiry: require('./lib/fullage').setExpiry(req.params.inv, (req.body || {}).list) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });
 app.get('/api/full/status', (req, res) => res.json(full.status()));
 app.get('/api/full', (req, res) => {
   const f = store.getFull();
@@ -1322,7 +1323,7 @@ app.get('/api/full', (req, res) => {
     }
     const perDay = units / 30;
     const weeks = g.error ? null : perDay > 0 ? Math.max(1, Math.ceil((g.available || 0) / perDay / 7)) : null;
-    return { ...g, sold_30: units, sold_30_amount: Math.round(amount), sold_30_unknown: unknown, weeks_left: weeks, days_left: g.error || !(perDay > 0) ? null : Math.floor((g.available || 0) / perDay) };
+    return { ...g, inbounds: undefined, age: require('./lib/fullage').analyze(g), sold_30: units, sold_30_amount: Math.round(amount), sold_30_unknown: unknown, weeks_left: weeks, days_left: g.error || !(perDay > 0) ? null : Math.floor((g.available || 0) / perDay) };
   }) });
 });
 

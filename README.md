@@ -448,3 +448,11 @@ En cada pedido web, además de **🛵 + Moto** (que lo manda a Envíos Flex con 
 
 ## Publicar: botón "📥 Mandar a Biogate" (Amazon, AliExpress, Alibaba, 1688)
 Amazon y las páginas chinas bloquean seguido al servidor del panel (Vercel). El servidor ahora prueba 3 direcciones y navegadores distintos para Amazon, y si igual no puede, aparece el botón **📥 Mandar a Biogate**: se arrastra una vez a la barra de favoritos; después, con el producto abierto en Amazon/AliExpress/Alibaba/1688, se toca el favorito y se abre Publicar con los datos ya leídos (título, precio, fotos, peso, medidas, código). La página se lee desde el navegador de la persona, así que no la bloquean. El lector de Amazon entiende también la página en castellano (libras, onzas, pulgadas).
+
+## Full: Antigüedad y descarte
+Pestaña **🕒 Antigüedad y descarte** dentro de Full (todas las cuentas). Por cada Código ML muestra las unidades por antigüedad (hasta 2 meses, 2-4, 4-6, 6-12, más de 12, igual que "Cargos por stock antiguo" de ML), la última venta, el vencimiento y qué pasa/qué hacer, con semáforo y orden por urgencia.
+- **Antigüedad:** ML no la da por API; se calcula con los ingresos a Full (`/stock/fulfillment/operations/search`, tipo `inbound_reception`, ventanas de 60 días, ~14 meses) suponiendo que se venden primero las unidades más viejas. Desde 120 días pagan stock antiguo.
+- **Sin ventas:** última venta = última `sale_confirmation` (120 días). Con 90 días sin vender, ML avisa y descarta a los 30 días.
+- **No aptas:** se descartan si siguen 30 días así.
+- **Vencimiento:** ML no lo informa; se carga a mano con 📅 (fecha y unidades por lote). ML puede tirar los perecederos cuando faltan 30 días para vencer. Se guarda en `settings.full_exp`.
+Se actualiza con "Actualizar desde Mercado Libre" (el mismo proceso que Stock en el depósito). Código en `lib/fullage.js`.

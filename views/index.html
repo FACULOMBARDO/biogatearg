@@ -315,7 +315,7 @@
 <section id="viewFull" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:12px">
     <h1 class="page-title">⚡ Full</h1>
-    <div class="seg" id="fuTabs"><button data-tab="sales" class="on">Ventas Full</button><button data-tab="stock">Stock en el depósito</button></div>
+    <div class="seg" id="fuTabs"><button data-tab="sales" class="on">Ventas Full</button><button data-tab="stock">Stock en el depósito</button><button data-tab="age">🕒 Antigüedad y descarte</button></div>
   </div>
   <div id="fuSales">
     <div class="card">
@@ -342,6 +342,25 @@
     <div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table">
       <thead><tr><th>Fecha</th><th>SKU</th><th style="text-align:right">Unid.</th><th style="text-align:right">Precio</th><th style="text-align:right">Comisión</th><th style="text-align:right">Envío ML</th><th style="text-align:right">Impuestos</th><th style="text-align:right">Costo producto</th><th style="text-align:right" class="col-net">Neto</th><th style="text-align:right" class="col-net">Neto después de costos</th></tr></thead>
       <tbody id="fuRows"></tbody>
+    </table></div></div>
+  </div>
+  <div id="fuAge" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="seg" id="faFilter"><button data-f="" class="on">Todos <span class="cnt"></span></button><button data-f="red">🔴 Urgente <span class="cnt"></span></button><button data-f="yellow">🟡 Atención <span class="cnt"></span></button><button data-f="charge">💸 Pagan stock antiguo <span class="cnt"></span></button><button data-f="exp">📅 Con vencimiento <span class="cnt"></span></button></div>
+        <div class="row"><button class="btn" id="faCsv">Descargar Excel</button><button class="btn primary" id="faRefresh">Actualizar desde Mercado Libre</button></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <select id="faAccount"><option value="">Todas las cuentas</option></select>
+        <input type="search" id="faQ" placeholder="Buscar título, SKU o Código ML…" style="flex:1;min-width:180px;max-width:320px">
+      </div>
+      <div class="muted" style="font-size:12.5px;margin-top:8px;line-height:1.6">La antigüedad se calcula con los ingresos a Full que informa Mercado Libre, suponiendo que primero se venden las unidades más viejas (como en "Cargos por stock antiguo"). Desde los <b>4 meses</b> pagan stock antiguo. Sin ventas en <b>90 días</b>, Mercado Libre avisa y a los 30 días más las descarta. Con vencimiento, las puede tirar cuando faltan <b>30 días</b> para vencer: el vencimiento no lo informa Mercado Libre, cargalo vos con el botón 📅.</div>
+      <div id="faStatus" class="muted" style="margin-top:8px;font-size:14px"></div>
+    </div>
+    <div class="stats" id="faStats"></div>
+    <div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table fa-table">
+      <thead><tr><th style="width:56px"></th><th>Producto</th><th>Hasta 2 meses</th><th>De 2 a 4 meses</th><th>De 4 a 6 meses</th><th>De 6 a 12 meses</th><th>Más de 12 meses</th><th>Última venta</th><th>Vencimiento</th><th>Qué pasa y qué hacer</th></tr></thead>
+      <tbody id="faRows"></tbody>
     </table></div></div>
   </div>
   <div id="fuStock" hidden>
@@ -5697,7 +5716,7 @@ function fuRange() {
 }
 function loadFull() {
   document.querySelectorAll('#fuTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === fuTab));
-  $('fuSales').hidden = fuTab !== 'sales'; $('fuStock').hidden = fuTab !== 'stock';
+  $('fuSales').hidden = fuTab !== 'sales'; $('fuStock').hidden = fuTab !== 'stock'; $('fuAge').hidden = fuTab !== 'age';
   if (fuTab === 'sales') loadFullSales(); else { loadFullStock(); pollFull(); }
 }
 $('fuTabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; fuTab = b.dataset.tab; loadFull(); };
@@ -5798,7 +5817,7 @@ const fsKind = (i) => i.error ? 'unknown' : (i.available || 0) === 0 ? 'out' : (
 async function loadFullStock() {
   fsData = await (await fetch('/api/full')).json();
   $('fsWarn').innerHTML = fsData.warning ? `<div class="msg" style="font-size:13.5px">${esc(fsData.warning)}</div>` : '';
-  renderFullStock();
+  renderFullStock(); renderFullAge();
 }
 function renderFullStock() {
   const acc = $('fsAccount').value, t = $('fsQ').value.trim().toLowerCase();
@@ -5844,7 +5863,7 @@ async function pollFull() {
     $('fsStatus').innerHTML = j.running || j.finished_at
       ? `${esc(j.phase || '')} ${j.total ? `<b>${j.done} de ${j.total}</b>` : ''}${(j.errors || []).length ? ` · <span class="err-t">${esc(j.errors.join(' · '))}</span>` : ''}${!j.running && fsData.updated_at ? ` · actualizado ${new Date(fsData.updated_at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}`
       : fsData.updated_at ? `Actualizado ${new Date(fsData.updated_at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '';
-    $('fsRefresh').disabled = !!j.running;
+    $('fsRefresh').disabled = !!j.running; $('faRefresh').disabled = !!j.running; $('faStatus').innerHTML = $('fsStatus').innerHTML;
     if (j.running) fsTimer = setTimeout(async () => { await pollFull(); }, 1500);
     else if (j.finished_at && (!fsData.updated_at || new Date(fsData.updated_at) < new Date(j.finished_at) - 5000)) loadFullStock();
   } catch { /* sin conexión */ }
@@ -5854,6 +5873,65 @@ $('fsRefresh').onclick = async () => {
   if (!r.ok) { $('fsStatus').innerHTML = `<span class="err-t">${esc(d.error || 'No se pudo empezar.')}</span>`; return; }
   pollFull();
 };
+// ---------- Full: antigüedad, cargos por stock antiguo, descarte y vencimientos ----------
+let faFilter = '';
+const FA_B = [['m2', 'Hasta 2 meses'], ['m4', 'De 2 a 4 meses'], ['m6', 'De 4 a 6 meses'], ['m12', 'De 6 a 12 meses'], ['m12p', 'Más de 12 meses']];
+function faRank(i) { const a = i.age || {}; return a.level === 'red' ? 0 : a.level === 'yellow' ? 1 : 2; }
+function renderFullAge() {
+  if (!$('faRows')) return;
+  const acc = $('faAccount').value, t = $('faQ').value.trim().toLowerCase();
+  const base = (fsData.inventories || []).filter(i => !i.error && ((i.available || 0) + (i.not_available || 0) > 0 || (i.age && i.age.expiry && i.age.expiry.length)))
+    .filter(i => (!acc || i.account_id === acc) && (!t || [i.title, i.variation, i.sku, i.inventory_id].join(' ').toLowerCase().includes(t)));
+  const test = { '': () => true, red: i => i.age && i.age.level === 'red', yellow: i => i.age && i.age.level === 'yellow', charge: i => i.age && i.age.charged > 0, exp: i => i.age && i.age.expiry && i.age.expiry.length };
+  document.querySelectorAll('#faFilter [data-f]').forEach(b => { b.classList.toggle('on', b.dataset.f === faFilter); b.querySelector('.cnt').textContent = `(${base.filter(test[b.dataset.f]).length})`; });
+  const list = base.filter(test[faFilter]).sort((a, b) => faRank(a) - faRank(b) || ((a.age.alert || {}).days ?? 1e9) - ((b.age.alert || {}).days ?? 1e9) || (b.age.charged || 0) - (a.age.charged || 0));
+  const sum = (f) => base.reduce((x, i) => x + (f(i) || 0), 0);
+  const known = base.some(i => i.age && i.age.age_known);
+  $('faStats').innerHTML = [
+    `<div class="stat main"><div class="k">Pagan stock antiguo</div><div class="v">${known ? sum(i => i.age.charged) + ' u.' : '—'}</div><div class="sub">4 meses o más en Full</div></div>`,
+    `<div class="stat"><div class="k">Empiezan a pagar en 30 días</div><div class="v" style="color:${sum(i => i.age.soon_charge) ? '#ea580c' : 'inherit'}">${known ? sum(i => i.age.soon_charge) + ' u.' : '—'}</div><div class="sub">entre 3 y 4 meses en Full</div></div>`,
+    `<div class="stat"><div class="k">Riesgo de descarte</div><div class="v" style="color:${base.filter(test.red).length ? 'var(--err)' : 'inherit'}">${base.filter(i => i.age && i.age.alerts.some(c => ['vence', 'sin_ventas', 'no_apto'].includes(c.what) && c.days <= 45)).length}</div><div class="sub">productos: vencimiento, sin ventas o no aptos</div></div>`,
+    `<div class="stat"><div class="k">No aptas para vender</div><div class="v">${sum(i => i.not_available)} u.</div><div class="sub">se descartan si siguen 30 días así</div></div>`,
+  ].join('');
+  const cell = (i, k) => { const n = i.age && i.age.age_known ? i.age.buckets[k] : null; const pay = k === 'm6' || k === 'm12' || k === 'm12p'; return `<td style="text-align:center">${n === null ? '<span class="muted">—</span>' : n ? `<b style="color:${pay ? 'var(--err)' : k === 'm4' ? '#ea580c' : 'inherit'}">${n} u.</b>${pay ? '<div class="muted" style="font-size:11px">paga</div>' : ''}` : '<span class="muted">—</span>'}</td>`; };
+  const dot = { red: '🔴', yellow: '🟡', ok: '🟢' };
+  $('faRows').innerHTML = list.slice(0, 1000).map(i => {
+    const a = i.age || {};
+    const last = i.last_sale_at ? `${new Date(i.last_sale_at).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}<div class="muted" style="font-size:11.5px">hace ${a.days_since_sale} días</div>` : i.sales_ok ? '<span style="color:#ea580c">sin ventas en 120 días</span>' : '<span class="muted">sin dato</span>';
+    const exp = (a.expiry || []).map(e => `<div style="white-space:nowrap"><b style="color:${e.days_to_discard <= 15 ? 'var(--err)' : e.days_to_discard <= 45 ? '#ea580c' : 'inherit'}">${e.date.split('-').reverse().join('/')}</b>${e.qty ? ` · ${e.qty} u.` : ''}<div class="muted" style="font-size:11px">${e.days_to_expiry < 0 ? 'vencido' : `vence en ${e.days_to_expiry} d.`} · ML puede tirarlo ${e.days_to_discard <= 0 ? 'ya' : `en ${e.days_to_discard} d.`}</div></div>`).join('');
+    return `<tr>
+      <td>${i.thumb ? `<img src="${esc(i.thumb)}" alt="" style="width:44px;height:44px;object-fit:contain;border-radius:8px;background:#fff">` : ''}</td>
+      <td style="min-width:230px;max-width:320px"><div class="muted" style="font-size:12px">Código ML: <span style="font-family:ui-monospace,Menlo,Consolas,monospace">${esc(i.inventory_id)}</span></div><b>${esc(i.title)}</b>${i.variation ? `<div style="font-size:13px">${esc(i.variation)}</div>` : ''}
+        <div class="row" style="gap:4px;margin-top:3px">${i.account_nickname ? `<span class="pill">${esc(i.account_nickname)}</span>` : ''}<span class="pill">${(i.available || 0) + (i.not_available || 0)} u. en Full</span>${i.not_available ? `<span class="pill" style="color:var(--err)">${i.not_available} no aptas</span>` : ''}</div></td>
+      ${FA_B.map(([k]) => cell(i, k)).join('')}
+      <td style="white-space:nowrap">${last}</td>
+      <td>${exp}<button class="btn small" data-faexp="${esc(i.inventory_id)}" style="margin-top:4px">📅 ${a.expiry && a.expiry.length ? 'Editar' : 'Cargar'}</button></td>
+      <td style="min-width:220px;font-size:13px">${a.alerts && a.alerts.length ? a.alerts.map((c, n) => `<div>${n ? '·' : dot[a.level]} ${esc(c.text)}</div>`).join('') + (a.actions || []).map(x => `<div class="muted" style="font-size:12px;margin-top:3px">→ ${esc(x)}</div>`).join('') : `<span class="muted">🟢 Sin problemas${a.next_charge_days !== null && a.next_charge_days !== undefined ? ` · empieza a pagar en ${a.next_charge_days} días` : ''}</span>`}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="10" class="muted" style="padding:28px;text-align:center">${(fsData.inventories || []).length ? 'Nada para mostrar con estos filtros.' : 'Tocá "Actualizar desde Mercado Libre" para traer tu stock de Full.'}</td></tr>`;
+}
+$('faFilter').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; faFilter = b.dataset.f; renderFullAge(); };
+$('faAccount').onchange = renderFullAge; $('faQ').oninput = renderFullAge;
+$('faRefresh').onclick = () => $('fsRefresh').click();
+$('faRows').onclick = async (e) => {
+  const b = e.target.closest('[data-faexp]'); if (!b) return;
+  const i = (fsData.inventories || []).find(x => x.inventory_id === b.dataset.faexp); if (!i) return;
+  const cur = ((i.age || {}).expiry || []).map(x => `${x.date.split('-').reverse().join('/')}${x.qty ? ' ' + x.qty : ''}`).join(', ');
+  const v = prompt(`Fecha de vencimiento de "${i.title}" en Full.\nFormato: dd/mm/aaaa y, si querés, cuántas unidades (ej.: 15/03/2027 6).\nSi mandaste lotes distintos, separalos con coma. Dejalo vacío para borrar.`, cur);
+  if (v === null) return;
+  const list = v.split(',').map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:\s+(\d+))?/); if (!m) return null; const y = m[3].length === 2 ? '20' + m[3] : m[3]; return { date: `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`, qty: m[4] ? Number(m[4]) : null }; });
+  if (list.some(x => !x)) { alert('No entendí alguna fecha. Usá dd/mm/aaaa, por ejemplo 15/03/2027.'); return; }
+  const r = await fetch(`/api/full/${encodeURIComponent(i.inventory_id)}/expiry`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ list }) });
+  const d = await r.json().catch(() => ({}));
+  if (!d.ok) { alert(d.error || 'No se pudo guardar.'); return; }
+  loadFullStock();
+};
+$('faCsv').onclick = () => {
+  const e = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = (fsData.inventories || []).filter(i => !i.error && (i.available || 0) + (i.not_available || 0) > 0).map(i => { const a = i.age || {}; const b = a.buckets || {}; return [i.inventory_id, i.title, i.variation, i.sku, i.account_nickname, (i.available || 0) + (i.not_available || 0), i.not_available || 0, ...FA_B.map(([k]) => a.age_known ? b[k] || 0 : ''), a.charged ?? '', i.last_sale_at ? i.last_sale_at.slice(0, 10) : '', (a.expiry || []).map(x => x.date + (x.qty ? ` (${x.qty} u.)` : '')).join(' / '), (a.alerts || []).map(c => c.text).join(' / '), (a.actions || []).join(' / ')]; });
+  const csv = ['Código ML;Producto;Variante;SKU;Cuenta;Unidades en Full;No aptas;Hasta 2 meses;De 2 a 4 meses;De 4 a 6 meses;De 6 a 12 meses;Más de 12 meses;Pagan stock antiguo (u.);Última venta;Vencimiento;Qué pasa;Qué hacer'].concat(rows.map(r => r.map(e).join(';'))).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'full-antiguedad.csv'; document.body.appendChild(a); a.click(); a.remove();
+};
 $('fsFilter').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; fsFilter = b.dataset.f; renderFullStock(); };
 $('fsAccount').onchange = renderFullStock; $('fsQ').oninput = renderFullStock;
 $('fsCsv').onclick = () => {
@@ -5862,7 +5940,7 @@ $('fsCsv').onclick = () => {
   const csv = ['Código ML;Producto;Variante;SKU;Cuenta;Publicaciones;Ventas 30 días (u.);Ventas 30 días ($);No aptas;Detalle no aptas;Aptas para vender;En camino;Semanas hasta agotar;Estado'].concat(rows.map(r => r.map(e).join(';'))).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'stock-full.csv'; document.body.appendChild(a); a.click(); a.remove();
 };
-fetch('/api/accounts').then(r => r.json()).then(a => { const o = '<option value="">Todas las cuentas</option>' + a.map(x => `<option value="${esc(x.user_id)}">${esc(x.nickname || x.user_id)}</option>`).join(''); $('fuAccount').innerHTML = o; $('fsAccount').innerHTML = o; }).catch(() => {});
+fetch('/api/accounts').then(r => r.json()).then(a => { const o = '<option value="">Todas las cuentas</option>' + a.map(x => `<option value="${esc(x.user_id)}">${esc(x.nickname || x.user_id)}</option>`).join(''); $('fuAccount').innerHTML = o; $('fsAccount').innerHTML = o; $('faAccount').innerHTML = o; }).catch(() => {});
 
 // ---------- Resultado del mes ----------
 let rsMonth = ymd(new Date()).slice(0, 7), rsData = null;

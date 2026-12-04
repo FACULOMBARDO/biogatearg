@@ -653,3 +653,5 @@ input[type=time], input[type=url] { font: inherit; padding: 9px 11px; border: 1p
 #crModal .seg{display:flex;flex-wrap:wrap}
 .pb-bm{font-size:13px;margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;line-height:1.7}
 .pb-bmbtn{cursor:grab;margin:0 4px}
+.fa-table th{white-space:nowrap;font-size:12.5px}
+.fa-table td{vertical-align:top}
