@@ -2684,7 +2684,7 @@ async function pbFindCats(auto) {
   $('pbCats').querySelectorAll('[data-pbcat]').forEach(b => b.onclick = () => pick(r.items[+b.dataset.pbcat]));
   // Siempre "Suplementos alimenticios" si aparece (se puede cambiar buscando otra)
   // Al traer un producto sin categoría se elige sola "Suplementos alimenticios", pero las demás opciones siguen a la vista
-  const sup = auto && !pb.category_id && r.items.find(c => /suplement/i.test(`${c.name} ${c.domain}`));
+  const sup = auto && !pb.category_id && r.items.find(c => /suplement/i.test(`${c.name} ${c.domain}`) && !/mascota|perro|gato|animal/i.test(`${c.name} ${c.domain}`));
   if (sup) {
     for (const a of sup.attributes) if (!pb.srcAttrs.some(x => x.id === a.id)) pb.srcAttrs.push(a);
     pbSetCat(sup.category_id);
