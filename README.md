@@ -111,6 +111,8 @@ En **Presupuestos**, cada recibo tiene la columna **Envío** con el botón **�
 
 **Origen y entrega de cada recibo:** en Presupuestos cada recibo tiene **Origen** (Pacientes de Lara, WhatsApp, Local, Mail, Instagram) y **Entrega** (Retiro en el local, Entrega Lara o 🛵 Envío). Se eligen en el editor o directo en la lista. Al elegir **Envío** se abre el formulario de dirección y zona, y ese envío suma en Envíos Flex; si después lo cambiás a Retiro o Entrega Lara, deja de sumar. Arriba hay filtros por origen (con cantidad y total de cada uno) y por tipo de entrega. Esto no aparece en el PDF que le llega al cliente.
 
+**Filtro por fechas en Presupuestos:** botones Todo, Hoy, 7 días, 30 días, Este mes, Mes pasado y Elegir fechas (Desde / Hasta). Debajo se ve cuánto se vendió en ese período: total de los recibos confirmados (cantidad de recibos y unidades), ticket promedio y lo que quedó sin confirmar. Se combina con la búsqueda y los filtros de origen y entrega.
+
 ### 🏷️ Etiquetas de envío (10 × 15, horizontal)
 Para los recibos/presupuestos y pedidos web que tienen **Envío** (no para los Flex de Mercado Libre, que ya traen su etiqueta). Botón **🏷️ Etiqueta** en Presupuestos, en Ventas web y en Envíos Flex. Se abre una vista previa con destinatario, teléfono, dirección, localidad y CP, aclaraciones y el teléfono del local; lo que corrijas queda guardado en el envío. **Descargar etiqueta (PDF)** baja un PDF de 15 × 10 cm en blanco y negro, con el logo de Biogate. En Envíos Flex, **🏷️ Etiquetas del período** junta en un PDF todas las de ese día, semana o mes (una por página).
 

@@ -243,7 +243,12 @@
   <div class="card">
     <div class="row"><input type="search" id="qQ" placeholder="Buscar por cliente o número…" style="max-width:380px;flex:1">
       <select id="qFDel"><option value="">Todas las entregas</option><option value="retiro">Retiro en el local</option><option value="lara">Entrega Lara</option><option value="envio">Envío</option><option value="correo">Correo Argentino</option><option value="none">Sin elegir</option></select></div>
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;align-items:center">
+      <div class="seg" id="qFDate"><button data-qd="" class="on">Todo</button><button data-qd="today">Hoy</button><button data-qd="7">7 días</button><button data-qd="30">30 días</button><button data-qd="month">Este mes</button><button data-qd="prev">Mes pasado</button><button data-qd="custom">Elegir fechas</button></div>
+      <span id="qFRange" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;flex-wrap:nowrap" hidden>Desde <input type="date" id="qFFrom" style="width:auto;padding:6px 8px"> hasta <input type="date" id="qFTo" style="width:auto;padding:6px 8px"></span>
+    </div>
     <div id="qFCh" class="un-acc"></div>
+    <div id="qSum" class="stats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="padding:0">
     <div class="table-wrap">
@@ -4240,14 +4245,34 @@ async function loadQuotes() {
     $('skuList').innerHTML = qCatalog.map(i => `<option value="${esc(i.sku)}">${esc(i.name)}${i.price ? ' · ' + qMoney(i.price) : ''}</option>`).join('');
   }
 }
-let qChannels = {}, qDeliveries = {}, qFCh = '';
+let qChannels = {}, qDeliveries = {}, qFCh = '', qFD = '';
+// Rango de fechas elegido (AAAA-MM-DD, inclusive)
+function qRange() {
+  const now = new Date(), d0 = (d) => ymd(d);
+  if (qFD === 'today') return [d0(now), d0(now)];
+  if (qFD === '7' || qFD === '30') { const f = new Date(now); f.setDate(f.getDate() - (Number(qFD) - 1)); return [d0(f), d0(now)]; }
+  if (qFD === 'month') return [d0(new Date(now.getFullYear(), now.getMonth(), 1)), d0(now)];
+  if (qFD === 'prev') return [d0(new Date(now.getFullYear(), now.getMonth() - 1, 1)), d0(new Date(now.getFullYear(), now.getMonth(), 0))];
+  if (qFD === 'custom') return [$('qFFrom').value || '0000-00-00', $('qFTo').value || '9999-99-99'];
+  return null;
+}
 const qOpts = (map, v) => `<option value="">Elegir…</option>` + Object.entries(map).map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${k === 'envio' ? '🛵 ' : k === 'correo' ? '📦 ' : ''}${esc(l)}</option>`).join('');
 function qRender() {
   const t = $('qQ').value.trim().toLowerCase(), fd = $('qFDel').value;
-  const base = quotes.filter(q => (!t || (q.client + ' ' + q.number).toLowerCase().includes(t)) && (!fd || (fd === 'none' ? !q.delivery : q.delivery === fd)));
+  const rg = qRange();
+  const base = quotes.filter(q => (!t || (q.client + ' ' + q.number).toLowerCase().includes(t)) && (!fd || (fd === 'none' ? !q.delivery : q.delivery === fd)) && (!rg || (q.date >= rg[0] && q.date <= rg[1])));
   const chips = [['', 'Todos'], ...Object.entries(qChannels), ['none', 'Sin marcar']];
   $('qFCh').innerHTML = chips.map(([k, l]) => { const arr = base.filter(q => !k || (k === 'none' ? !q.channel : q.channel === k)); return `<button class="un-chip${qFCh === k ? ' on' : ''}" data-qfch="${k}">${esc(l)} <span class="muted">(${arr.length} · ${qMoney(arr.reduce((x, q) => x + q.total, 0))})</span></button>`; }).join('');
   const list = base.filter(q => !qFCh || (qFCh === 'none' ? !q.channel : q.channel === qFCh));
+  // Resumen de lo que se ve: cuánto se vendió en esas fechas
+  const conf = list.filter(q => q.confirmed !== false), pend = list.filter(q => q.confirmed === false);
+  const sum = (a) => a.reduce((x, q) => x + (q.total || 0), 0);
+  const units = conf.reduce((x, q) => x + q.items.reduce((y, i) => y + (Number(i.qty) || 0), 0), 0);
+  const fmtD = (d) => d && /^\d{4}/.test(d) && d !== '0000-00-00' && d !== '9999-99-99' ? new Date(d + 'T12:00:00').toLocaleDateString('es-AR') : '';
+  const lbl = rg ? (fmtD(rg[0]) && fmtD(rg[1]) ? (rg[0] === rg[1] ? fmtD(rg[0]) : `del ${fmtD(rg[0])} al ${fmtD(rg[1])}`) : fmtD(rg[0]) ? `desde el ${fmtD(rg[0])}` : fmtD(rg[1]) ? `hasta el ${fmtD(rg[1])}` : 'todas las fechas') : 'todas las fechas';
+  $('qSum').innerHTML = `<div class="stat main"><div class="k">Vendido (confirmados)</div><div class="v">${qMoney(sum(conf))}</div><div class="sub">${conf.length} recibos · ${units} u. · ${esc(lbl)}</div></div>
+    <div class="stat"><div class="k">Ticket promedio</div><div class="v">${conf.length ? qMoney(sum(conf) / conf.length) : '—'}</div><div class="sub">por recibo confirmado</div></div>
+    <div class="stat"><div class="k">Sin confirmar</div><div class="v">${qMoney(sum(pend))}</div><div class="sub">${pend.length} recibos todavía no vendidos</div></div>`;
   $('qRows').innerHTML = list.length ? list.map(q => `<tr>
     <td style="font-family:ui-monospace,Menlo,Consolas,monospace">${esc(q.number)}</td>
     <td>${new Date(q.date + 'T12:00:00').toLocaleDateString('es-AR')}</td>
@@ -4382,6 +4407,8 @@ $('qRows').addEventListener('click', async (e) => {
 });
 $('qRows').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target.dataset.catrack || e.target.dataset.cacost)) { const b = document.querySelector(`[data-casave="${e.target.dataset.catrack || e.target.dataset.cacost}"]`); if (b) b.click(); } });
 $('qFDel').onchange = qRender;
+$('qFDate').onclick = (e) => { const b = e.target.closest('[data-qd]'); if (!b) return; qFD = b.dataset.qd; $('qFDate').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('qFRange').hidden = qFD !== 'custom'; $('qFRange').style.display = qFD === 'custom' ? 'inline-flex' : 'none'; if (qFD === 'custom' && !$('qFFrom').value) { const n = new Date(); $('qFFrom').value = ymd(new Date(n.getFullYear(), n.getMonth(), 1)); $('qFTo').value = ymd(n); } qRender(); };
+$('qFFrom').onchange = qRender; $('qFTo').onchange = qRender;
 $('qSave').onclick = qSave;
 $('qPdf').onclick = async () => { const q = await qSave(); if (q) (await qBuildPdf(q)).save(q.file_name); };
 $('qWaBtn').onclick = async () => { const q = await qSave(); if (q) qSendWa(q); };
