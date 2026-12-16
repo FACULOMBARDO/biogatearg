@@ -949,6 +949,7 @@ const competition = require('./lib/competition');
 app.get('/api/competition', (req, res) => { const l = competition.list(req.query.days, req.query.account); if (!l.updated_at && !l.job.running && l.listings_at) { competition.refresh(); l.job = competition.status(); } res.json({ ok: true, ...l }); });
 app.post('/api/competition/refresh', (req, res) => { competition.refresh(); res.json({ ok: true, job: competition.status() }); });
 app.get('/api/competition/status', (req, res) => res.json({ ok: true, job: competition.status() }));
+app.get('/api/competition/lookup', lsWrap(async req => competition.lookup(req.query.q, req.query.product)));
 app.get('/api/competition/products', lsWrap(async req => ({ items: await competition.searchProducts(req.query.q) })));
 app.post('/api/competition/link', (req, res) => res.json({ ok: true, group: competition.link((req.body || {}).key, (req.body || {}).product_id, (req.body || {}).name) }));
 app.post('/api/competition/follow', (req, res) => res.json({ ok: true, group: competition.follow((req.body || {}).key, (req.body || {}).on) }));

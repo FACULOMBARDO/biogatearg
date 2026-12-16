@@ -731,6 +731,12 @@
     <button class="btn" id="cpRefresh">↻ Actualizar ahora</button>
   </div>
   <div class="card" style="padding:12px 14px">
+    <b style="font-size:15px">Buscar competencia de un producto</b>
+    <div class="muted" style="font-size:12.5px;margin-top:2px">Escribí el producto (por ejemplo "magnesio citrato" o "ashwagandha") y te muestro tus publicaciones y quién más lo vende en Mercado Libre: título, categoría, precio, cuántas vendió y el precio para ganarle.</div>
+    <form id="cxForm" class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input type="search" id="cxQ" placeholder="¿Qué producto buscás?" style="flex:1;min-width:240px"><button class="btn primary" id="cxGo">🔎 Buscar</button></form>
+    <div id="cxOut"></div>
+  </div>
+  <div class="card" style="padding:12px 14px">
     <div class="row" style="flex-wrap:wrap;gap:8px">
       <select id="cpAcc"><option value="">Todas las cuentas</option></select>
       <div class="seg" id="cpDays"><button data-d="7">7 días</button><button data-d="30" class="on">30 días</button><button data-d="60">60 días</button></div>
@@ -2978,6 +2984,49 @@ $('cpRefresh').onclick = async () => { await lsPost('/api/competition/refresh');
 $('cpDays').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; cpDays = Number(b.dataset.d); $('cpDays').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); loadComp(); };
 $('cpAcc').onchange = loadComp; $('cpQ').oninput = renderComp; $('cpRec').onchange = renderComp;
 $('cpAddBtn').onclick = async () => { const k = $('cpAdd').value; if (!k) return; await lsPost('/api/competition/follow', { key: k, on: true }); await lsPost('/api/competition/refresh'); $('cpMsg').innerHTML = '<span style="color:var(--ok)">✓ Agregado. Analizando…</span>'; cpWatch(); };
+
+// Buscar competencia en el momento
+let cxData = null;
+async function cxSearch(product) {
+  const q = $('cxQ').value.trim();
+  if (!q && !product) return;
+  $('cxOut').innerHTML = '<div class="muted" style="padding:14px 0">↻ Buscando en Mercado Libre… (tarda unos segundos)</div>';
+  const d = await (await fetch(`/api/competition/lookup?q=${encodeURIComponent(q)}${product ? '&product=' + encodeURIComponent(product) : ''}`)).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
+  if (!d.ok) { $('cxOut').innerHTML = `<div class="err-t" style="padding:10px 0">${esc(d.error)}</div>`; return; }
+  cxData = d; cxRender();
+}
+function cxNet(c) { if (!c) return ''; const col = c.net < 0 ? 'var(--err)' : c.margin_pct < 10 ? '#d97706' : 'var(--ok)'; return `<div style="font-size:12px;font-weight:600;color:${col}">${c.net < 0 ? `perdés ${money(-c.net)}` : `te queda ${money(c.net)} (${c.margin_pct}%)`}</div>`; }
+function cxRender() {
+  const d = cxData, S = d.summary;
+  const ship = (i) => [i.full ? '⚡ Full' : '', i.free_ship ? 'Gratis' : ''].filter(Boolean).join(' · ') || '—';
+  const tags = (i) => (i.official ? ' <span class="ls-tag">Tienda oficial</span>' : '') + (i.power ? ` <span class="ls-tag">${i.power === 'platinum' ? 'Líder Platinum' : i.power === 'gold' ? 'Líder Gold' : 'MercadoLíder'}</span>` : '') + (i.buybox ? ' <span class="ls-tag" style="background:#dcfce7;color:#166534">Gana el catálogo</span>' : '');
+  let h = '';
+  if (d.mode === 'catalog' && d.products.length > 1) h += `<div style="margin-top:10px;font-size:12.5px"><span class="muted">Producto de catálogo:</span> ${d.products.map(p => `<button class="un-chip${d.product && d.product.id === p.id ? ' on' : ''}" data-cxp="${esc(p.id)}">${esc(p.name.slice(0, 60))}</button>`).join(' ')}<div class="muted" style="margin-top:3px">Si no es el mismo producto, tocá otro.</div></div>`;
+  // Mis publicaciones
+  h += `<h3 style="margin:14px 0 6px;font-size:14px">Tus publicaciones (${d.mine.length})</h3>`;
+  h += d.mine.length ? `<div class="table-wrap"><table class="sales-table"><thead><tr><th>Cuenta</th><th>Título</th><th>Categoría</th><th style="text-align:right">Precio</th><th style="text-align:right">Vendidos</th><th style="text-align:right">Stock</th><th>Envío</th><th style="text-align:right">Costo</th></tr></thead><tbody>${d.mine.map(m => `<tr${m.id === d.ref_id ? ' style="background:var(--soft,#faf5ff)"' : ''}><td>${esc(m.account)}</td><td style="max-width:300px"><a class="lnk" href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.title)}</a>${m.sku ? `<div class="muted" style="font-size:11.5px">SKU ${esc(m.sku)}</div>` : ''}</td><td style="font-size:12.5px">${esc(m.category)}</td><td class="price" style="text-align:right">${money(m.price)}${m.id === d.ref_id && d.mine[0] && m.calc ? cxNet(m.calc) : ''}</td><td style="text-align:right">${m.sold}</td><td style="text-align:right">${m.stock ?? '—'}</td><td>${ship(m)}</td><td style="text-align:right">${m.cost ? money(m.cost) : '<span class="muted">sin costo</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="muted" style="font-size:13px">No encontré publicaciones tuyas con esas palabras.</div>';
+  // Precio para ganarle
+  const ref = d.mine.find(m => m.id === d.ref_id);
+  if (d.targets.length) h += `<h3 style="margin:16px 0 6px;font-size:14px">Precio para ganarle</h3><div class="stats">${ref ? `<div class="stat"><div class="k">Tu precio hoy</div><div class="v">${money(ref.price)}</div><div class="sub">${esc(ref.account)}</div>${cxNet(ref.calc)}</div>` : ''}${d.targets.map(t => `<div class="stat"><div class="k">${esc(t.label)}</div><div class="v">${money(t.price)}</div><div class="sub">${esc(t.vs || 'competidor')} vende a ${money(t.vs_price)}${t.sold ? ` · ${t.sold} vendidos` : ''}</div>${cxNet(t.calc)}</div>`).join('')}</div>
+    <div class="muted" style="font-size:12px;margin-top:4px">El precio para ganarle es 1% menos que el del competidor. ${ref && ref.cost ? '"Te queda" descuenta comisión de ML, impuestos, envío (estimado) y el costo del producto.' : 'Cargá el costo del producto para ver cuánto te queda a cada precio.'} ML también tiene en cuenta envío (Full o gratis) y reputación para elegir quién gana el catálogo.</div>`;
+  // Competencia
+  h += `<h3 style="margin:16px 0 6px;font-size:14px">Competencia · ${S ? `${S.sellers} vendedores · precio ${S.min ? money(S.min) : '—'} a ${S.max ? money(S.max) : '—'} (mediana ${S.median ? money(S.median) : '—'}) · ${S.sold_total} vendidos en total` : ''}</h3>`;
+  const comp = d.items.filter(i => !i.mine);
+  h += comp.length ? `<div class="table-wrap"><table class="sales-table"><thead><tr><th>Vendedor</th><th>Título</th><th>Categoría</th><th style="text-align:right">Precio</th><th style="text-align:right">Vendidos</th><th style="text-align:right">Stock</th><th>Envío</th><th style="text-align:right">Para ganarle</th></tr></thead><tbody>${comp.map(i => `<tr><td><b>${esc(i.seller || '—')}</b>${tags(i)}</td><td style="max-width:320px"><a class="lnk" href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title || '—')}</a>${i.status === 'paused' ? ' <span class="muted">(pausada)</span>' : ''}</td><td style="font-size:12.5px">${esc(i.category || '')}</td><td class="price" style="text-align:right">${money(i.price)}${i.original_price && i.original_price > i.price ? `<div class="muted" style="font-size:11px;text-decoration:line-through">${money(i.original_price)}</div>` : ''}</td><td style="text-align:right">${i.sold ?? '—'}</td><td style="text-align:right">${i.stock ?? '—'}</td><td style="font-size:12.5px">${ship(i)}</td><td class="price" style="text-align:right">${money(i.beat)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="muted" style="font-size:12px;margin-top:4px">"Vendidos" es el total histórico de cada publicación que informa ML.${d.mode === 'catalog' ? ' ML solo deja ver a los que venden en el catálogo de este producto.' : ''}</div>` : '<div class="muted" style="font-size:13px">No encontré competencia para este producto en Mercado Libre.</div>';
+  if (d.mine.length) h += `<div class="row" style="gap:8px;margin-top:10px"><button class="btn small" id="cxFollow">📌 Seguir este producto todos los días</button><span class="muted" style="font-size:12px">Queda en la lista de abajo y el panel anota las ventas de la competencia por día.</span></div>`;
+  $('cxOut').innerHTML = h;
+}
+$('cxForm').onsubmit = (e) => { e.preventDefault(); cxSearch(); };
+$('cxOut').addEventListener('click', async (e) => {
+  const p = e.target.closest('[data-cxp]'); if (p) { cxSearch(p.dataset.cxp); return; }
+  if (e.target.id === 'cxFollow') {
+    const m = cxData.mine.find(x => x.id === cxData.ref_id) || cxData.mine[0];
+    if (cxData.product) await lsPost('/api/competition/link', { key: m.key, product_id: cxData.product.id, name: cxData.product.name });
+    await lsPost('/api/competition/follow', { key: m.key, on: true }); await lsPost('/api/competition/refresh');
+    e.target.textContent = '✓ Seguido'; e.target.disabled = true; cpWatch();
+  }
+});
 
 // ---------- Embudo de ventas ----------
 let fnData = null, fnKind = '', fnLimit = 150, fnPoll = null;

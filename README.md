@@ -159,6 +159,13 @@ Al final del menú lateral. Para cada producto tuyo (agrupado por SKU entre cuen
 - Si el producto no es de catálogo, el panel busca el más parecido por título: revisalo y, si no es el mismo, usá **Cambiar producto vinculado**.
 - Limitación: solo ve a los vendedores del catálogo de ML (ML cerró el buscador general a las aplicaciones).
 
+**Buscar competencia de un producto** (arriba de todo en Competencia): escribís el producto (por ejemplo "magnesio citrato") y en el momento muestra:
+- **Tus publicaciones** que coinciden, en todas las cuentas: título, categoría, precio, vendidos, stock, envío y costo.
+- **Precio para ganarle:** para ser el más barato, para ganarle al que más vende y al que gana el catálogo (1% menos que cada uno, terminado en 99). Si el producto tiene costo cargado, dice cuánto te queda a cada precio (descuenta comisión de ML, impuestos, envío estimado y costo) o cuánto perdés.
+- **La competencia:** vendedor (tienda oficial, MercadoLíder, quién gana el catálogo), título, categoría, precio, vendidos (total histórico), stock, envío y precio para ganarle a cada uno.
+- Si ML encuentra varios productos de catálogo parecidos, se elige cuál con los botones de arriba.
+- **📌 Seguir este producto todos los días** lo agrega a la lista para medir las ventas de la competencia por día.
+
 ### 📝 Publicar (en una o varias cuentas)
 Al final del menú lateral. Cuatro pasos:
 1. **De dónde sale:** link de una publicación de Mercado Libre (tuya o de otro vendedor; también links de catálogo /p/MLA…), link de Amazon, o desde cero. Trae título, categoría, fotos, ficha técnica y descripción. Amazon suele bloquear la lectura: si pasa, se cargan a mano título, precio en US$, peso y fotos.
