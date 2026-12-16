@@ -219,12 +219,20 @@ app.get('/api/cron/questions', async (req, res) => {
       await Promise.race([require('./lib/social').push({ refresh: true }).catch(e => console.log('Avisos web:', e.message)), new Promise(r => setTimeout(r, 40e3))]);
     } else store.saveJobs({});
     if (!j.last_together || Date.now() - new Date(j.last_together).getTime() > 6 * 3600e3) { store.saveJobs({ last_together: new Date().toISOString() }); await require('./lib/together').push().catch(e => console.log('Se compran juntos:', e.message)); }
-    if (!j.last_woo || Date.now() - new Date(j.last_woo).getTime() > 10 * 60e3) { store.saveJobs({ last_woo: new Date().toISOString() }); wooAuto(); }
+    if (!j.last_woo || Date.now() - new Date(j.last_woo).getTime() > 5 * 60e3) { store.saveJobs({ last_woo: new Date().toISOString() }); wooAuto(); }
+    // Con el panel cerrado: ventas de ML (para el aviso de venta nueva), mensajes y alertas de stock.
+    const old = (k, ms) => !j[k] || Date.now() - new Date(j[k]).getTime() > ms;
+    if (old('last_sales', 5 * 60e3) && !salesJob.running) { store.saveJobs({ last_sales: new Date().toISOString() }); autoSales(); }
+    if (old('last_inbox', 5 * 60e3)) { store.saveJobs({ last_inbox: new Date().toISOString() }); await Promise.race([require('./lib/inbox').syncAll().catch(() => {}), new Promise(r => setTimeout(r, 30e3))]); }
+    if (old('last_stockalert', 15 * 60e3) && store.getListings().updated_at) { store.saveJobs({ last_stockalert: new Date().toISOString() }); bg(require('./lib/stockalert').tick().then(() => store.flush()).catch(() => {})); }
     await store.flush();
     res.json({ ok: true, notified: n });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
+// Para agregar el panel a la pantalla de inicio del celular (sin login).
+app.get('/manifest.webmanifest', (req, res) => { res.setHeader('Content-Type', 'application/manifest+json'); res.sendFile(path.join(__dirname, 'public', 'manifest.webmanifest')); });
+app.get(/^\/app-icon-(180|192|512)\.png$/, (req, res) => res.sendFile(path.join(__dirname, 'public', req.path.slice(1))));
 // Service worker de las notificaciones (tiene que estar en la raíz y sin login).
 app.get('/sw.js', (req, res) => { res.setHeader('Content-Type', 'application/javascript'); res.setHeader('Cache-Control', 'no-cache'); res.setHeader('Service-Worker-Allowed', '/'); res.sendFile(path.join(__dirname, 'public', 'sw.js')); });
 
@@ -236,6 +244,10 @@ app.post('/api/ml/notify', (req, res) => {
   if (mine && String(b.topic || '').startsWith('questions') && store.getAccount(String(b.user_id))) {
     questions.markWebhook();
     bg(questions.onNotify(b).then(() => store.flush()).catch(e => console.log('Pregunta:', e.message)));
+  }
+  if (mine && /^orders/.test(String(b.topic || '')) && store.getAccount(String(b.user_id))) {
+    const j = store.getJobs();
+    if (!salesJob.running && (!j.last_sales_hook || Date.now() - new Date(j.last_sales_hook).getTime() > 60e3)) { store.saveJobs({ last_sales_hook: new Date().toISOString(), last_sales: new Date().toISOString() }); autoSales(); }
   }
   if (mine && String(b.topic || '') === 'messages' && store.getAccount(String(b.user_id))) {
     bg(require('./lib/inbox').onNotify(b).then(() => store.flush()).catch(e => console.log('Mensaje:', e.message)));
@@ -1526,7 +1538,7 @@ async function backfillSaleDates(until = Infinity) {
   }
 }
 // En Vercel: cada vez que alguien usa el panel se fija qué toca actualizar (con la última vez guardada en la base).
-const EVERY = { health: 6 * 3600e3, funnel: 20 * 3600e3, competition: 20 * 3600e3, listings: 12 * 3600e3, claims: 20 * 60e3, questions: 10 * 60e3, inbox: 5 * 60e3, stockalert: 15 * 60e3, sales: 15 * 60e3, woo: 15 * 60e3, costs: 6 * 3600e3, web: 6 * 3600e3, manuals: 24 * 3600e3, backfill: 24 * 3600e3, social: 5 * 60e3, together: 6 * 3600e3, fullage: 20 * 60e3 };
+const EVERY = { health: 6 * 3600e3, funnel: 20 * 3600e3, competition: 20 * 3600e3, listings: 12 * 3600e3, claims: 20 * 60e3, questions: 10 * 60e3, inbox: 5 * 60e3, stockalert: 15 * 60e3, sales: 5 * 60e3, woo: 10 * 60e3, costs: 6 * 3600e3, web: 6 * 3600e3, manuals: 24 * 3600e3, backfill: 24 * 3600e3, social: 5 * 60e3, together: 6 * 3600e3, fullage: 20 * 60e3 };
 let autoBusy = false;
 function autoTasks(force = false) {
   if (autoBusy || MISSING.length) return [];

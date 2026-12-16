@@ -6,6 +6,12 @@
 <title>Panel · Biogate</title>
 <script>try { const t = localStorage.getItem('fx-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="icon" href="/logo">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Biogate">
+<meta name="theme-color" content="#9b27c4">
 <link rel="stylesheet" href="/style.css">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>window.XLSX || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>')</script>
@@ -1478,6 +1484,7 @@
     <div class="muted" style="font-size:13px;margin-bottom:10px">Te llegan al escritorio (abajo a la derecha en Windows) <b>aunque el panel esté cerrado</b>, mientras el navegador esté abierto o corriendo en segundo plano. Activalo en cada compu o celular donde las quieras.</div>
     <div id="pushState" style="margin-bottom:10px"></div>
     <label class="tk-chk"><input type="checkbox" id="pushQ" checked> 💬 Cuando entra una pregunta nueva</label>
+    <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushV" checked> 💰 Cuando hay una venta nueva (Mercado Libre y la web)</label>
     <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushM" checked> ✉️ Cuando un comprador manda un mensaje</label>
     <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushS" checked> 🚨 Cuando una publicación queda con la última unidad o sin stock</label>
     <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushR" checked> 🔔 Recompras del día (a las 9 de la mañana)</label>
@@ -4846,11 +4853,13 @@ $('exImpGo').onclick = async () => {
 };
 // ---------- Notificaciones push (escritorio / celular, aunque el panel esté cerrado) ----------
 const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+// iPhone/iPad: las notificaciones solo andan con el panel agregado a la pantalla de inicio.
+const pushIOS = !pushOk && /iPhone|iPad|iPod/.test(navigator.userAgent) && !(window.navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 let pushReg = null, pushSub = null;
 const pushB64 = (b) => { const p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
 const pushLabel = () => { const u = navigator.userAgent; const os = /Windows/.test(u) ? 'Windows' : /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone' : /Mac/.test(u) ? 'Mac' : 'Linux'; const br = /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'Navegador'; return `${os} · ${br}`; };
 function pushBtns() {
-  for (const id of ['qsNotif', 'rfNotif']) { const b = $(id); if (!b) continue; b.hidden = !pushOk; b.textContent = pushSub ? '🔔 Notificaciones ✓' : '🔔 Activar notificaciones'; }
+  for (const id of ['qsNotif', 'rfNotif']) { const b = $(id); if (!b) continue; b.hidden = !pushOk && !pushIOS; b.textContent = pushSub ? '🔔 Notificaciones ✓' : '🔔 Activar notificaciones'; }
 }
 async function pushInit() {
   if (!pushOk) return;
@@ -4863,9 +4872,15 @@ async function pushInit() {
 }
 async function pushOpen() {
   $('pushMsg').innerHTML = '';
+  if (!pushOk) {
+    $('pushState').innerHTML = pushIOS ? `<b>En iPhone hay que agregar el panel a la pantalla de inicio:</b><ol style="margin:6px 0 0 18px;padding:0;line-height:1.6;font-size:13.5px"><li>Abrí el panel en <b>Safari</b>.</li><li>Tocá el botón <b>Compartir</b> (el cuadrado con la flecha) → <b>Agregar a pantalla de inicio</b> → <b>Agregar</b>.</li><li>Abrí el panel desde el ícono <b>Biogate</b> que aparece en la pantalla de inicio, iniciá sesión y tocá de nuevo <b>🔔 Activar notificaciones</b>.</li></ol><div class="muted" style="font-size:12.5px;margin-top:6px">Necesita iOS 16.4 o más nuevo. Es una regla de Apple: desde una pestaña de Chrome o Safari no se pueden activar.</div>` : '<span class="err-t">Este navegador no permite notificaciones.</span>';
+    $('pushOn').hidden = true; $('pushOff').hidden = true; $('pushTest').hidden = true;
+    $('pushModal').classList.add('show');
+    return;
+  }
   let topics = null;
   if (pushSub) { const st = await (await fetch('/api/push/status', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: pushSub.endpoint }) })).json().catch(() => null); topics = st && st.topics; }
-  $('pushQ').checked = !topics || topics.questions !== false; $('pushR').checked = !topics || topics.refill !== false; $('pushM').checked = !topics || topics.messages !== false; $('pushS').checked = !topics || topics.stock !== false;
+  $('pushQ').checked = !topics || topics.questions !== false; $('pushR').checked = !topics || topics.refill !== false; $('pushM').checked = !topics || topics.messages !== false; $('pushV').checked = !topics || topics.sales !== false; $('pushS').checked = !topics || topics.stock !== false;
   const blocked = Notification.permission === 'denied';
   $('pushState').innerHTML = pushSub ? '<span class="ok-t">✓ Activadas en esta compu.</span>' : blocked ? '<span class="err-t">El navegador tiene bloqueadas las notificaciones de este panel: tocá el candado al lado de la dirección → Notificaciones → Permitir, y volvé a tocar Activar.</span>' : '<span class="muted">Todavía no están activadas en esta compu.</span>';
   $('pushOn').textContent = pushSub ? 'Guardar' : 'Activar'; $('pushOff').hidden = !pushSub; $('pushTest').hidden = !pushSub;
@@ -4877,7 +4892,7 @@ $('pushOn').onclick = async () => {
     if (!pushReg) pushReg = await navigator.serviceWorker.register('/sw.js');
     if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') throw new Error('No diste permiso para las notificaciones (si dice "bloqueado", tocá el candado al lado de la dirección → Notificaciones → Permitir).');
     if (!pushSub) { const k = await (await fetch('/api/push/key')).json(); pushSub = await pushReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushB64(k.key) }); }
-    const d = await (await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: pushSub.toJSON(), label: pushLabel(), topics: { questions: $('pushQ').checked, refill: $('pushR').checked, messages: $('pushM').checked, stock: $('pushS').checked } }) })).json();
+    const d = await (await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: pushSub.toJSON(), label: pushLabel(), topics: { questions: $('pushQ').checked, refill: $('pushR').checked, messages: $('pushM').checked, stock: $('pushS').checked, sales: $('pushV').checked } }) })).json();
     if (!d.ok) throw new Error(d.error || 'No se pudo guardar.');
     $('pushMsg').innerHTML = '<span class="ok-t">✓ Listo. Tocá "Probar" para ver cómo llega.</span>';
     $('pushOn').textContent = 'Guardar'; $('pushOff').hidden = false; $('pushTest').hidden = false; $('pushState').innerHTML = '<span class="ok-t">✓ Activadas en esta compu.</span>';

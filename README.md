@@ -150,6 +150,13 @@ El botón **Mejorar** abre la publicación (ficha, fotos, descripción, precio).
 ### 🛡️ Salud de cuentas
 Reputación oficial de Mercado Libre de cada cuenta (termómetro, MercadoLíder) y, sobre las ventas de los últimos 60 días: **reclamos, cancelaciones y despachos con demora**, con barra contra el límite y cuántos "quedan" antes de pasarlo. Guarda el historial diario y **avisa** (con notificación a la compu, una vez por día) si una cuenta baja de color, pierde MercadoLíder o se acerca al límite. Se revisa sola cada 6 horas. Los límites de alerta (por defecto prudentes: reclamos 1%, cancelaciones 1%, demoras 10%, avisar al 70%) se cambian en "Límites para las alertas".
 
+### 🔔 Notificaciones en el celular y la compu
+En **Preguntas** (o Recompras) → **🔔 Activar notificaciones**. Se elige qué avisar en cada aparato:
+- 💬 Pregunta nueva · 💰 **Venta nueva** (Mercado Libre, un aviso por carrito con cuenta, productos y total; y la web, cuando el pedido queda pagado) · ✉️ Mensaje de un comprador · 🚨 Última unidad o sin stock · 🔔 Recompras del día.
+- **iPhone:** abrí el panel en Safari → Compartir → **Agregar a pantalla de inicio**; abrilo desde el ícono Biogate, iniciá sesión y activá las notificaciones ahí (regla de Apple, iOS 16.4 o más nuevo).
+- Las ventas de ML se revisan cada 5 minutos. Para que avise al instante, activá el tópico **Orders** (orders_v2) en developers de Mercado Libre, en la misma app de las preguntas.
+- Con el panel cerrado en todos lados, los avisos siguen si está armada la tarea de cron-job.org que abre cada minuto el link de Preguntas → Horario laboral y avisos.
+
 ### 🚨 Alertas de stock
 En el menú, arriba de Stock. Cada 15 minutos revisa el stock de las publicaciones de Mercado Libre de todas las cuentas (activas y pausadas por falta de stock) y avisa:
 - **⚠️ Queda la última:** la publicación bajó a 1 unidad (por ejemplo tenía 2 y vendiste una).
