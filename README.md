@@ -157,6 +157,24 @@ En **Preguntas** (o Recompras) → **🔔 Activar notificaciones**. Se elige qu�
 - Las ventas de ML se revisan cada 5 minutos. Para que avise al instante, activá el tópico **Orders** (orders_v2) en developers de Mercado Libre, en la misma app de las preguntas.
 - Con el panel cerrado en todos lados, los avisos siguen si está armada la tarea de cron-job.org que abre cada minuto el link de Preguntas → Horario laboral y avisos.
 
+### ⭐ Opiniones
+En el menú, debajo de Recompras/Horarios. Mercado Libre no avisa cuando entra una opinión, así que el panel revisa de a tandas (cada 30 minutos, 60 publicaciones por vez) las publicaciones que vendieron algo; cada una se vuelve a mirar cada 12 horas.
+- **Malas (3★ o menos):** opinión, estrellas, texto, publicación y cuenta. Llega aviso al celular. **✓ Visto** las marca.
+- **Todas:** las opiniones recientes. **Publicaciones con promedio bajo:** las que tienen menos de 4 estrellas de promedio.
+- La primera revisión de cada publicación solo guarda el historial del último mes, sin avisar. ML no deja responder opiniones.
+
+### 📈 Tendencias
+En el menú, debajo de Competencia. Para las categorías donde más vendés (hasta 6): **lo más buscado esta semana** en Mercado Libre y **los 20 más vendidos** de la categoría, marcando ✓ lo que ya tenés publicado y "No lo vendés" lo que no (sirve para elegir productos nuevos). También lo más buscado en todo ML. Se actualiza una vez por día (o con ↻ Actualizar). "Solo lo que no vendés" filtra las oportunidades.
+
+### 🛡️ Reclamos y reputación: avisos
+Además de las secciones Reclamos y Salud de la cuenta: aviso al celular cuando entra un **reclamo nuevo**, cuando el comprador o el mediador escribe y **te toca responder**, y cuando la **reputación está en riesgo** (una vez por día por cuenta). Los reclamos se revisan cada 10-20 minutos.
+
+### ✨ Respuestas sugeridas a preguntas
+Si está cargada GEMINI_API_KEY en Vercel, cada pregunta nueva ya llega con una **respuesta sugerida por la IA** escrita en el cuadro (con la ficha, descripción, fotos y respuestas anteriores de esa publicación). Nunca se envía sola: hay que revisarla y tocar Responder. El botón ✨ Sugerir respuesta la vuelve a armar.
+
+### 📋 Resumen del día
+Todos los días a las 21 h (Argentina) llega al celular: ventas del día (ML y web, total y neto de ML), preguntas y mensajes sin responder, reclamos para responder, publicaciones sin stock o con la última unidad y opiniones malas del día. Se activa en 🔔 Notificaciones (📋 Resumen del día); el dueño tiene el botón **📋 Resumen ahora** para mandarlo en el momento.
+
 ### 🚨 Alertas de stock
 En el menú, arriba de Stock. Cada 15 minutos revisa el stock de las publicaciones de Mercado Libre de todas las cuentas (activas y pausadas por falta de stock) y avisa:
 - **⚠️ Queda la última:** la publicación bajó a 1 unidad (por ejemplo tenía 2 y vendiste una).

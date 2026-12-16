@@ -42,6 +42,7 @@
   <a href="#tareas" class="nav" data-view="tareas"><span class="ic">✅</span><span>Tareas</span></a>
   <a href="#recompras" class="nav" data-view="recompras"><span class="ic">🔔</span><span>Recompras</span><span class="nav-badge" id="rfBadge" hidden></span></a>
   <a href="#horarios" class="nav" data-view="horarios"><span class="ic">🕐</span><span>Horarios de compra</span></a>
+  <a href="#opiniones" class="nav" data-view="opiniones"><span class="ic">⭐</span><span>Opiniones</span><span class="nav-badge" id="rvBadge" hidden></span></a>
   <a href="#alertas" class="nav" data-view="alertas"><span class="ic">🚨</span><span>Alertas de stock</span><span class="nav-badge" id="saBadge" hidden></span></a>
   <a href="#stock" class="nav" data-view="stock"><span class="ic">📦</span><span>Stock</span></a>
   <a href="#full" class="nav" data-view="full"><span class="ic">⚡</span><span>Full</span></a>
@@ -64,6 +65,7 @@
   <a href="#webcat" class="nav" data-view="webcat"><span class="ic">🌐</span><span>Productos de la web</span></a>
   <a href="#publicar" class="nav" data-view="publicar"><span class="ic">📝</span><span>Publicar</span></a>
   <a href="#competencia" class="nav" data-view="competencia"><span class="ic">🔎</span><span>Competencia</span></a>
+  <a href="#tendencias" class="nav" data-view="tendencias"><span class="ic">📈</span><span>Tendencias</span></a>
   <a href="#embudo" class="nav" data-view="embudo"><span class="ic">📈</span><span>Embudo de ventas</span></a>
   <a href="#salud" class="nav" data-view="salud"><span class="ic">🛡️</span><span>Salud de cuentas</span><span class="nav-badge" id="hlBadge" hidden></span></a>
   <a href="#sueldos" class="nav" data-view="sueldos"><span class="ic">💼</span><span>Sueldos</span></a>
@@ -398,6 +400,29 @@
   </div>
 </section>
 
+<section id="viewReviews" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <h1 class="page-title">Opiniones <span class="muted" style="font-size:15px;font-weight:500">· lo que opinan los compradores de tus publicaciones</span></h1>
+    <div class="row" style="gap:6px"><button class="btn" id="rvCheck">↻ Revisar ahora</button><button class="btn" id="rvAll">✓ Marcar todo como visto</button></div>
+  </div>
+  <div class="card" style="padding:12px 14px">
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <div class="seg" id="rvTab"><button data-t="bad" class="on">Malas (3★ o menos)</button><button data-t="all">Todas</button><button data-t="low">Publicaciones con promedio bajo</button></div>
+      <select id="rvAcc"><option value="">Todas las cuentas</option></select>
+      <input type="search" id="rvQ" placeholder="Buscar producto o texto…" style="flex:1;max-width:280px">
+    </div>
+    <div id="rvInfo" class="muted" style="font-size:12.5px;margin-top:8px"></div>
+  </div>
+  <div id="rvRows"></div>
+</section>
+<section id="viewTrends" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <h1 class="page-title">Tendencias <span class="muted" style="font-size:15px;font-weight:500">· lo más buscado y lo más vendido en tus categorías de Mercado Libre</span></h1>
+    <button class="btn" id="trRefresh">↻ Actualizar</button>
+  </div>
+  <div class="card" style="padding:12px 14px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" id="trFilter"><button data-f="" class="on">Todo</button><button data-f="no">Solo lo que no vendés</button></div><span id="trInfo" class="muted" style="font-size:12.5px"></span></div></div>
+  <div id="trOut"></div>
+</section>
 <section id="viewStockAlerts" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
     <h1 class="page-title">Alertas de stock <span class="muted" style="font-size:15px;font-weight:500">· publicaciones de Mercado Libre de todas las cuentas</span></h1>
@@ -1485,13 +1510,16 @@
     <div id="pushState" style="margin-bottom:10px"></div>
     <label class="tk-chk"><input type="checkbox" id="pushQ" checked> 💬 Cuando entra una pregunta nueva</label>
     <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushV" checked> 💰 Cuando hay una venta nueva (Mercado Libre y la web)</label>
+    <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushC" checked> 🛡️ Reclamos nuevos, cuando te toca responder uno y reputación en riesgo</label>
+    <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushO" checked> ⭐ Opiniones de 3 estrellas o menos</label>
+    <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushD" checked> 📋 Resumen del día (21 h): ventas, pendientes y stock</label>
     <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushM" checked> ✉️ Cuando un comprador manda un mensaje</label>
     <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushS" checked> 🚨 Cuando una publicación queda con la última unidad o sin stock</label>
     <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushR" checked> 🔔 Recompras del día (a las 9 de la mañana)</label>
     <div id="pushMsg" style="margin-top:10px;font-size:13.5px"></div>
     <div class="row" style="justify-content:space-between;margin-top:14px">
       <button class="btn" id="pushOff" style="color:var(--err)">Desactivar en esta compu</button>
-      <div class="row"><button class="btn" id="pushTest">Probar</button><button class="btn" id="pushClose">Cerrar</button><button class="btn primary" id="pushOn">Activar</button></div>
+      <div class="row"><button class="btn" id="pushTest">Probar</button><button class="btn" id="pushDaily" title="Manda ahora el resumen del día a los aparatos con notificaciones">📋 Resumen ahora</button><button class="btn" id="pushClose">Cerrar</button><button class="btn primary" id="pushOn">Activar</button></div>
     </div>
   </div>
 </div>
@@ -3634,13 +3662,13 @@ $('wcCatList').addEventListener('click', async (e) => {
 });
 
 function showView() {
-  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#mensajes': 'mensajes', '#alertas': 'alertas', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
+  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#mensajes': 'mensajes', '#alertas': 'alertas', '#opiniones': 'opiniones', '#tendencias': 'tendencias', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
   if (ME && !ME.perms.includes(v)) { const first = ME.perms.find(k => document.querySelector(`.side .nav[data-view="${k}"]`)); if (first && v !== first) { location.hash = '#' + (document.querySelector(`.side .nav[data-view="${first}"]`).getAttribute('href') || '').replace('#', ''); return; } }
   $('viewQuotes').hidden = v !== 'presupuestos';
   $('viewStatus').hidden = v !== 'estados';
   $('viewExpenses').hidden = v !== 'gastos'; $('viewFull').hidden = v !== 'full';
   $('viewResults').hidden = v !== 'resultado'; $('viewStock').hidden = v !== 'stock'; $('viewSuggest').hidden = v !== 'sugerencias'; $('viewWeb').hidden = v !== 'web'; $('viewHours').hidden = v !== 'horarios'; $('viewManuals').hidden = v !== 'manuales'; $('viewCalc').hidden = v !== 'calculadora'; $('viewPLabel').hidden = v !== 'etiquetas'; $('viewShipLabels').hidden = v !== 'impresion'; $('viewClaims').hidden = v !== 'reclamos'; $('viewListings').hidden = v !== 'publicaciones'; $('viewPublish').hidden = v !== 'publicar'; $('viewWebcat').hidden = v !== 'webcat'; $('viewComp').hidden = v !== 'competencia'; $('viewFunnel').hidden = v !== 'embudo'; $('viewHealth').hidden = v !== 'salud'; $('viewPayroll').hidden = v !== 'sueldos'; $('viewUsers').hidden = v !== 'usuarios'; $('viewActivity').hidden = v !== 'actividad'; $('viewTuyo').hidden = v !== 'tuyo';
-  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes'; $('viewStockAlerts').hidden = v !== 'alertas';
+  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes'; $('viewStockAlerts').hidden = v !== 'alertas'; $('viewReviews').hidden = v !== 'opiniones'; $('viewTrends').hidden = v !== 'tendencias';
   $('viewRanking').hidden = v !== 'ranking'; $('viewPrices').hidden = v !== 'precios';
   document.querySelectorAll('.side .nav').forEach(a => a.classList.toggle('active', a.dataset.view === v));
   if (v === 'ventas') { loadSales(); loadCosts(false); }
@@ -3666,6 +3694,8 @@ function showView() {
   if (v === 'competencia') loadComp();
   if (v === 'mensajes') loadInbox();
   if (v === 'alertas') loadStockAlerts();
+  if (v === 'opiniones') loadReviews();
+  if (v === 'tendencias') loadTrends();
   if (v === 'embudo') loadFunnel();
   if (v === 'sueldos') loadPayroll();
   if (v === 'usuarios') loadUsers();
@@ -4872,6 +4902,7 @@ async function pushInit() {
 }
 async function pushOpen() {
   $('pushMsg').innerHTML = '';
+  $('pushDaily').hidden = !(ME && ME.owner);
   if (!pushOk) {
     $('pushState').innerHTML = pushIOS ? `<b>En iPhone hay que agregar el panel a la pantalla de inicio:</b><ol style="margin:6px 0 0 18px;padding:0;line-height:1.6;font-size:13.5px"><li>Abrí el panel en <b>Safari</b>.</li><li>Tocá el botón <b>Compartir</b> (el cuadrado con la flecha) → <b>Agregar a pantalla de inicio</b> → <b>Agregar</b>.</li><li>Abrí el panel desde el ícono <b>Biogate</b> que aparece en la pantalla de inicio, iniciá sesión y tocá de nuevo <b>🔔 Activar notificaciones</b>.</li></ol><div class="muted" style="font-size:12.5px;margin-top:6px">Necesita iOS 16.4 o más nuevo. Es una regla de Apple: desde una pestaña de Chrome o Safari no se pueden activar.</div>` : '<span class="err-t">Este navegador no permite notificaciones.</span>';
     $('pushOn').hidden = true; $('pushOff').hidden = true; $('pushTest').hidden = true;
@@ -4880,7 +4911,7 @@ async function pushOpen() {
   }
   let topics = null;
   if (pushSub) { const st = await (await fetch('/api/push/status', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: pushSub.endpoint }) })).json().catch(() => null); topics = st && st.topics; }
-  $('pushQ').checked = !topics || topics.questions !== false; $('pushR').checked = !topics || topics.refill !== false; $('pushM').checked = !topics || topics.messages !== false; $('pushV').checked = !topics || topics.sales !== false; $('pushS').checked = !topics || topics.stock !== false;
+  $('pushQ').checked = !topics || topics.questions !== false; $('pushR').checked = !topics || topics.refill !== false; $('pushM').checked = !topics || topics.messages !== false; $('pushV').checked = !topics || topics.sales !== false; $('pushC').checked = !topics || topics.claims !== false; $('pushO').checked = !topics || topics.reviews !== false; $('pushD').checked = !topics || topics.daily !== false; $('pushS').checked = !topics || topics.stock !== false;
   const blocked = Notification.permission === 'denied';
   $('pushState').innerHTML = pushSub ? '<span class="ok-t">✓ Activadas en esta compu.</span>' : blocked ? '<span class="err-t">El navegador tiene bloqueadas las notificaciones de este panel: tocá el candado al lado de la dirección → Notificaciones → Permitir, y volvé a tocar Activar.</span>' : '<span class="muted">Todavía no están activadas en esta compu.</span>';
   $('pushOn').textContent = pushSub ? 'Guardar' : 'Activar'; $('pushOff').hidden = !pushSub; $('pushTest').hidden = !pushSub;
@@ -4892,7 +4923,7 @@ $('pushOn').onclick = async () => {
     if (!pushReg) pushReg = await navigator.serviceWorker.register('/sw.js');
     if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') throw new Error('No diste permiso para las notificaciones (si dice "bloqueado", tocá el candado al lado de la dirección → Notificaciones → Permitir).');
     if (!pushSub) { const k = await (await fetch('/api/push/key')).json(); pushSub = await pushReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushB64(k.key) }); }
-    const d = await (await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: pushSub.toJSON(), label: pushLabel(), topics: { questions: $('pushQ').checked, refill: $('pushR').checked, messages: $('pushM').checked, stock: $('pushS').checked, sales: $('pushV').checked } }) })).json();
+    const d = await (await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: pushSub.toJSON(), label: pushLabel(), topics: { questions: $('pushQ').checked, refill: $('pushR').checked, messages: $('pushM').checked, stock: $('pushS').checked, sales: $('pushV').checked, claims: $('pushC').checked, health: $('pushC').checked, reviews: $('pushO').checked, daily: $('pushD').checked } }) })).json();
     if (!d.ok) throw new Error(d.error || 'No se pudo guardar.');
     $('pushMsg').innerHTML = '<span class="ok-t">✓ Listo. Tocá "Probar" para ver cómo llega.</span>';
     $('pushOn').textContent = 'Guardar'; $('pushOff').hidden = false; $('pushTest').hidden = false; $('pushState').innerHTML = '<span class="ok-t">✓ Activadas en esta compu.</span>';
@@ -4909,6 +4940,11 @@ $('pushOff').onclick = async () => {
   await fetch('/api/push/unsubscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: pushSub.endpoint }) }).catch(() => {});
   try { await pushSub.unsubscribe(); } catch { /* nada */ }
   pushSub = null; pushBtns(); $('pushModal').classList.remove('show');
+};
+$('pushDaily').onclick = async () => {
+  $('pushMsg').textContent = 'Mandando el resumen…';
+  const r = await lsPost('/api/daily/send');
+  $('pushMsg').innerHTML = r.ok ? (r.result && r.result.sent ? '✓ Resumen enviado. Llega a los aparatos que tienen tildado el resumen del día.' : '<span class="err-t">No hay aparatos con el resumen del día activado.</span>') : `<span class="err-t">${esc(r.error)}</span>`;
 };
 $('pushTest').onclick = async () => {
   $('pushMsg').textContent = 'Mandando una prueba…';
@@ -5036,11 +5072,11 @@ function renderQuestions() {
       <div class="qs-hist" id="qsh-${esc(x.id)}" hidden></div>
       ${open ? `<div class="qs-answer">
         ${quick.length ? `<div class="qs-quick">${quick.map(r => `<button class="btn small" data-qquick="${esc(r.id)}" data-qid="${esc(x.id)}" title="${esc(r.text)}">⚡ ${esc(r.title)}</button>`).join('')}</div>` : ''}
-        <textarea id="qsa-${esc(x.id)}" placeholder="Escribí la respuesta…" maxlength="${qsMax}">${esc(qsDrafts[x.id] || '')}</textarea>
+        <textarea id="qsa-${esc(x.id)}" placeholder="Escribí la respuesta…" maxlength="${qsMax}">${esc(qsDrafts[x.id] ?? (x.ai_draft && x.ai_draft.text) ?? '')}</textarea>${qsDrafts[x.id] == null && x.ai_draft && x.ai_draft.text ? `<div style="font-size:12px;margin-top:3px;color:var(--warn, #b7791f)">✨ Respuesta sugerida por la IA: revisala antes de enviar.${x.ai_draft.missing ? ' Ojo: ' + esc(x.ai_draft.missing) : ''}</div>` : ''}
         <div class="qs-tools"><button class="btn small" data-qlinks="${esc(x.id)}" title="Pegá el link de otra publicación de ${esc(x.account)} (por ejemplo, otro talle o color)">🔗 Agregar publicación</button>
           <label class="muted" style="font-size:12.5px;display:flex;gap:6px;align-items:center">Firma <select data-qsig="${esc(x.id)}"><option value=""${sig ? '' : ' selected'}>Sin firma</option>${QS_SIGS.map(o => `<option${o === sig ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label></div>
         <div class="qs-links" id="qsl-${esc(x.id)}" hidden><input type="search" data-qlq="${esc(x.id)}" placeholder="Buscar en las publicaciones de ${esc(x.account)} (nombre, talle, SKU)…"><div id="qslr-${esc(x.id)}" class="qs-lres"></div></div>
-        <div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted" style="font-size:12px" id="qsc-${esc(x.id)}">${qsCompose(x, qsDrafts[x.id] || '').length} / ${qsMax}</span><div class="row" style="gap:6px"><span id="qsm-${esc(x.id)}" style="font-size:13px"></span><button class="btn" data-qai="${esc(x.id)}" title="Arma un borrador con los datos de la publicación. Lo revisás antes de responder.">✨ Sugerir respuesta</button><button class="btn primary" data-qsend="${esc(x.id)}">Responder</button></div></div>
+        <div class="row" style="justify-content:space-between;margin-top:6px"><span class="muted" style="font-size:12px" id="qsc-${esc(x.id)}">${qsCompose(x, qsDrafts[x.id] ?? (x.ai_draft && x.ai_draft.text) ?? '').length} / ${qsMax}</span><div class="row" style="gap:6px"><span id="qsm-${esc(x.id)}" style="font-size:13px"></span><button class="btn" data-qai="${esc(x.id)}" title="Arma un borrador con los datos de la publicación. Lo revisás antes de responder.">✨ Sugerir respuesta</button><button class="btn primary" data-qsend="${esc(x.id)}">Responder</button></div></div>
       </div>` : x.blocked ? `<div class="qs-ans" style="opacity:.85">🚫 <b>Mercado Libre no permite responder</b> · ${esc(x.blocked.reason || '')}. No cuenta como pendiente.</div>` : x.answer ? `<div class="qs-ans"><div class="muted" style="font-size:12px">✓ Respondida ${qsAgo(x.answer.date)}${x.answer.by ? ' por ' + esc(x.answer.by) : ''}</div>${esc(x.answer.text)}</div>` : `<div class="muted" style="font-size:12.5px">${esc(x.status)}</div>`}
     </div>`;
   }).join('') || `<div class="card muted" style="padding:20px">${empty}</div>`;
@@ -5179,6 +5215,69 @@ qsSoundLbl();
 setTimeout(qsCheck, 1500); setInterval(qsCheck, 15e3);
 // Con la sección abierta, la lista se refresca sola.
 setInterval(() => { if (!$('viewQuestions').hidden && document.visibilityState === 'visible') { const ta = document.activeElement; if (!(ta && ta.id && ta.id.startsWith('qsa-'))) loadQuestions(false); } }, 20e3);
+
+// ---------- Opiniones ----------
+let rvData = null, rvTab = 'bad';
+const rvStars = (n) => `<span style="color:#f59e0b;letter-spacing:1px">${'★'.repeat(Math.round(n))}</span><span style="color:#d1d5db;letter-spacing:1px">${'★'.repeat(5 - Math.round(n))}</span>`;
+async function loadReviews(d) {
+  d = d || await (await fetch('/api/reviews')).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
+  if (!d.ok) { $('rvRows').innerHTML = `<div class="card err-t" style="padding:16px">${esc(d.error)}</div>`; return; }
+  rvData = d;
+  const accs = {}; for (const x of d.list.concat(d.low)) accs[x.account_id] = x.account;
+  const cur = $('rvAcc').value;
+  $('rvAcc').innerHTML = '<option value="">Todas las cuentas</option>' + Object.entries(accs).map(([k, v]) => `<option value="${esc(k)}"${k === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  $('rvTab').querySelector('[data-t="bad"]').textContent = `Malas (3★ o menos)${d.pending ? ` · ${d.pending} sin ver` : ''}`;
+  $('rvInfo').innerHTML = `Revisadas ${d.checked} de ${d.candidates} publicaciones con ventas${d.checked_at ? ' · última revisión ' + new Date(d.checked_at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}. Se revisan solas de a tandas y cada publicación cada 12 horas. Avisa al celular cuando entra una opinión de 3 estrellas o menos. Mercado Libre no deja responder opiniones.`;
+  rvRender(); rvCount(d.pending);
+}
+function rvRender() {
+  if (!rvData) return;
+  const q = $('rvQ').value.trim().toLowerCase(), acc = $('rvAcc').value;
+  const ok = (x) => (!acc || x.account_id === acc) && (!q || [x.title, x.head, x.text, x.sku].join(' ').toLowerCase().includes(q));
+  const pub = (x) => `<div class="ls-pub">${x.thumb ? `<img src="${esc(x.thumb)}" alt="" loading="lazy">` : '<div class="ls-noimg">📦</div>'}<div style="min-width:0"><a class="lnk" href="${esc(x.link || '#')}" target="_blank" rel="noopener">${esc(x.title)}</a><div class="muted" style="font-size:12px">${esc(x.account)}${x.sku ? ' · SKU ' + esc(x.sku) : ''}</div></div></div>`;
+  if (rvTab === 'low') {
+    const list = rvData.low.filter(ok);
+    $('rvRows').innerHTML = list.length ? `<div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table"><thead><tr><th>Publicación</th><th>Promedio</th><th style="text-align:right">Opiniones</th><th style="text-align:right">Vendidos</th></tr></thead><tbody>${list.map(x => `<tr><td style="max-width:420px">${pub(x)}</td><td style="white-space:nowrap">${rvStars(x.avg)} <b>${x.avg.toFixed(1)}</b></td><td style="text-align:right">${x.total}</td><td style="text-align:right">${x.sold}</td></tr>`).join('')}</tbody></table></div></div>` : '<div class="card muted" style="padding:20px">Ninguna publicación revisada tiene promedio menor a 4 estrellas.</div>';
+    return;
+  }
+  const list = rvData.list.filter(e => (rvTab === 'all' || e.bad) && ok(e));
+  $('rvRows').innerHTML = list.map(e => `<div class="card" style="padding:12px 14px;${e.done ? 'opacity:.7' : ''}"><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:260px">${pub(e)}</div><div style="text-align:right"><div>${rvStars(e.rate)}</div><div class="muted" style="font-size:12px">${new Date(e.date).toLocaleDateString('es-AR')}</div></div></div>
+    <div style="margin-top:8px;font-size:14px">${e.head ? `<b>${esc(e.head)}</b><br>` : ''}${esc(e.text || '(sin comentario)')}</div>
+    ${!e.done ? `<div style="margin-top:8px"><button class="btn small" data-rvdone="${esc(e.id)}">✓ Visto</button></div>` : ''}</div>`).join('')
+    || `<div class="card muted" style="padding:20px">${rvData.checked ? (rvTab === 'bad' ? 'No hay opiniones malas recientes.' : 'Todavía no hay opiniones guardadas.') : 'Tocá Revisar ahora para hacer la primera revisión.'}</div>`;
+}
+function rvCount(n) { $('rvBadge').hidden = !n; $('rvBadge').textContent = n > 99 ? '99+' : n; }
+$('rvTab').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; rvTab = b.dataset.t; $('rvTab').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); rvRender(); };
+$('rvAcc').onchange = rvRender; $('rvQ').oninput = rvRender;
+$('rvCheck').onclick = async () => { $('rvInfo').textContent = '↻ Revisando opiniones (puede tardar hasta un minuto)…'; const d = await lsPost('/api/reviews/check'); loadReviews(d.ok ? d : null); };
+$('rvAll').onclick = async () => { await lsPost('/api/reviews/done', { all: true }); loadReviews(); };
+$('rvRows').addEventListener('click', async (e) => { const b = e.target.closest('[data-rvdone]'); if (!b) return; await lsPost('/api/reviews/done', { id: b.dataset.rvdone }); loadReviews(); });
+setTimeout(async () => { const d = await (await fetch('/api/reviews/count')).json().catch(() => null); if (d) rvCount(d.pending || 0); }, 3000);
+
+// ---------- Tendencias ----------
+let trData = null, trF = '';
+async function loadTrends(refresh) {
+  $('trInfo').textContent = refresh || !trData ? '↻ Buscando tendencias en Mercado Libre…' : '';
+  const d = await (await fetch('/api/trends' + (refresh ? '?refresh=1' : ''))).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
+  if (!d.ok) { $('trOut').innerHTML = `<div class="card err-t" style="padding:16px">${esc(d.error)}</div>`; $('trInfo').textContent = ''; return; }
+  trData = d; trRender();
+}
+function trRender() {
+  const d = trData; if (!d) return;
+  $('trInfo').textContent = d.at ? `Actualizado ${new Date(d.at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ✓ = ya tenés una publicación con esas palabras` : '';
+  const kw = (k, i) => (trF === 'no' && k.have) ? '' : `<a class="tr-kw${k.have ? ' have' : ''}" href="${esc(k.url || '#')}" target="_blank" rel="noopener" title="${k.have ? 'Lo tenés: ' + esc(k.have) : 'No tenés publicaciones con estas palabras'}"><span class="muted">${i + 1}.</span> ${esc(k.keyword)}${k.have ? ' ✓' : ''}</a>`;
+  const best = (b) => (trF === 'no' && b.have) ? '' : `<tr><td style="width:34px;text-align:center"><b>${b.position}</b></td><td><div class="ls-pub">${b.thumb ? `<img src="${esc(b.thumb)}" alt="" loading="lazy">` : '<div class="ls-noimg">📦</div>'}<a class="lnk" href="${esc(b.link || '#')}" target="_blank" rel="noopener">${esc(b.name)}</a></div></td><td class="price" style="text-align:right">${b.price ? money(b.price) : '—'}</td><td>${b.have ? '<span style="color:var(--ok)">✓ Lo tenés</span>' : '<span class="muted">No lo vendés</span>'}</td></tr>`;
+  let h = '';
+  for (const c of d.cats) {
+    h += `<div class="card" style="padding:12px 14px"><h3 style="margin:0 0 8px;font-size:15px">${esc(c.name)}</h3>${c.error ? `<div class="muted" style="font-size:12px">${esc(c.error)}</div>` : ''}
+      ${c.keywords.length ? `<div class="muted" style="font-size:12.5px;margin-bottom:4px">🔍 Lo más buscado esta semana</div><div class="tr-kws">${c.keywords.map(kw).join('')}</div>` : ''}
+      ${c.best.length ? `<div class="muted" style="font-size:12.5px;margin:12px 0 4px">🏆 Los más vendidos de la categoría</div><div class="table-wrap"><table class="sales-table"><tbody>${c.best.map(best).join('')}</tbody></table></div>` : ''}</div>`;
+  }
+  if (d.general.length) h += `<div class="card" style="padding:12px 14px"><h3 style="margin:0 0 8px;font-size:15px">Lo más buscado en todo Mercado Libre</h3><div class="tr-kws">${d.general.map(kw).join('')}</div></div>`;
+  $('trOut').innerHTML = h || '<div class="card muted" style="padding:20px">No hay datos todavía. Entrá primero a Mis publicaciones para que el panel sepa en qué categorías vendés.</div>';
+}
+$('trRefresh').onclick = () => loadTrends(true);
+$('trFilter').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; trF = b.dataset.f; $('trFilter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); trRender(); };
 
 // ---------- Alertas de stock ----------
 let saData = null, saTab = 'alerts';

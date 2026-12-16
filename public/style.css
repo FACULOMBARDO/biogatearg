@@ -671,3 +671,9 @@ input[type=time], input[type=url] { font: inherit; padding: 9px 11px; border: 1p
 .ib-reply{padding:10px 14px;border-top:1px solid var(--line,#eee)}
 .ib-reply textarea{width:100%;resize:vertical;box-sizing:border-box}
 @media (max-width:800px){.ib-wrap{grid-template-columns:1fr}}
+
+/* Tendencias */
+.tr-kws{display:flex;flex-wrap:wrap;gap:6px}
+.tr-kw{display:inline-block;padding:5px 10px;border-radius:999px;background:var(--soft,#f3f4f6);font-size:13px;color:var(--text);text-decoration:none;border:1px solid transparent}
+.tr-kw:hover{border-color:var(--accent,#9b27c4)}
+.tr-kw.have{background:rgba(22,163,74,.12)}
