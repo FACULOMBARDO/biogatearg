@@ -182,6 +182,7 @@ En el menú, arriba de Stock. Cada 15 minutos revisa el stock de las publicacion
 - Cada aviso dice qué publicación es, en qué cuenta, el SKU, si es Full y cómo bajó el stock (2 → 1). Llega notificación a las compus y celulares que las tengan activadas (se puede apagar en 🔔 Notificaciones) y el número rojo del menú cuenta los avisos sin ver. **✓ Visto** los marca.
 - Pestañas **Última unidad ahora** y **Sin stock ahora**: todas las publicaciones que hoy tienen 1 o 0 unidades, ordenadas por las que más se venden.
 - La primera revisión solo anota el stock de cada publicación; los avisos empiezan desde ahí. Las publicaciones nuevas se suman cuando se actualiza Mis publicaciones.
+- **Cargar stock:** en cada fila escribís cuántas unidades hay y tocás **Guardar en ML**: cambia el stock en Mercado Libre al instante (si tiene variantes, una casilla por variante; si estaba pausada por falta de stock, se activa). Queda en el registro de cambios de Mis publicaciones (se puede deshacer ahí). En Full no se puede: el stock lo maneja ML.
 - Lo ven el dueño y los usuarios con permiso de Stock, Mis publicaciones o Alertas de stock.
 
 ### ✉️ Mensajes (mensajería de la compra)

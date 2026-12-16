@@ -1021,6 +1021,7 @@ const stockalert = require('./lib/stockalert');
 app.get('/api/stock-alerts', (req, res) => res.json({ ok: true, ...stockalert.view() }));
 app.get('/api/stock-alerts/count', (req, res) => res.json(stockalert.count()));
 app.post('/api/stock-alerts/check', lsWrap(async () => ({ fresh: await stockalert.tick(), ...stockalert.view() })));
+app.post('/api/stock-alerts/stock', lsWrap(req => stockalert.setStock(req.body || {}, req.user && (req.user.name || req.user.username))));
 app.post('/api/stock-alerts/done', (req, res) => res.json({ ok: true, ...stockalert.done(String((req.body || {}).id || ''), !!(req.body || {}).all) }));
 const inbox = require('./lib/inbox');
 app.get('/api/inbox', (req, res) => res.json({ ok: true, ...inbox.list(req.query.account) }));
