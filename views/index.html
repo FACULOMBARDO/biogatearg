@@ -36,6 +36,7 @@
   <a href="#tareas" class="nav" data-view="tareas"><span class="ic">✅</span><span>Tareas</span></a>
   <a href="#recompras" class="nav" data-view="recompras"><span class="ic">🔔</span><span>Recompras</span><span class="nav-badge" id="rfBadge" hidden></span></a>
   <a href="#horarios" class="nav" data-view="horarios"><span class="ic">🕐</span><span>Horarios de compra</span></a>
+  <a href="#alertas" class="nav" data-view="alertas"><span class="ic">🚨</span><span>Alertas de stock</span><span class="nav-badge" id="saBadge" hidden></span></a>
   <a href="#stock" class="nav" data-view="stock"><span class="ic">📦</span><span>Stock</span></a>
   <a href="#full" class="nav" data-view="full"><span class="ic">⚡</span><span>Full</span></a>
   <a href="#tuyo" class="nav" data-view="tuyo"><span class="ic">🛒</span><span>TUYO</span></a>
@@ -391,6 +392,21 @@
   </div>
 </section>
 
+<section id="viewStockAlerts" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <h1 class="page-title">Alertas de stock <span class="muted" style="font-size:15px;font-weight:500">· publicaciones de Mercado Libre de todas las cuentas</span></h1>
+    <div class="row" style="gap:6px"><button class="btn" id="saCheck">↻ Revisar ahora</button><button class="btn" id="saAll">✓ Marcar todo como visto</button></div>
+  </div>
+  <div class="card" style="padding:12px 14px">
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <div class="seg" id="saTab"><button data-t="alerts" class="on">Avisos</button><button data-t="last">Última unidad ahora</button><button data-t="out">Sin stock ahora</button></div>
+      <select id="saAcc"><option value="">Todas las cuentas</option></select>
+      <input type="search" id="saQ" placeholder="Buscar producto o SKU…" style="flex:1;max-width:280px">
+    </div>
+    <div id="saInfo" class="muted" style="font-size:12.5px;margin-top:8px"></div>
+  </div>
+  <div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table"><thead id="saHead"></thead><tbody id="saRows"></tbody></table></div></div>
+</section>
 <section id="viewInbox" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
     <h1 class="page-title">Mensajes <span class="muted" style="font-size:15px;font-weight:500">· lo que escriben los compradores en la mensajería de la compra</span></h1>
@@ -1462,6 +1478,8 @@
     <div class="muted" style="font-size:13px;margin-bottom:10px">Te llegan al escritorio (abajo a la derecha en Windows) <b>aunque el panel esté cerrado</b>, mientras el navegador esté abierto o corriendo en segundo plano. Activalo en cada compu o celular donde las quieras.</div>
     <div id="pushState" style="margin-bottom:10px"></div>
     <label class="tk-chk"><input type="checkbox" id="pushQ" checked> 💬 Cuando entra una pregunta nueva</label>
+    <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushM" checked> ✉️ Cuando un comprador manda un mensaje</label>
+    <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushS" checked> 🚨 Cuando una publicación queda con la última unidad o sin stock</label>
     <label class="tk-chk" style="margin-top:6px"><input type="checkbox" id="pushR" checked> 🔔 Recompras del día (a las 9 de la mañana)</label>
     <div id="pushMsg" style="margin-top:10px;font-size:13.5px"></div>
     <div class="row" style="justify-content:space-between;margin-top:14px">
@@ -3609,13 +3627,13 @@ $('wcCatList').addEventListener('click', async (e) => {
 });
 
 function showView() {
-  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#mensajes': 'mensajes', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
+  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#mensajes': 'mensajes', '#alertas': 'alertas', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
   if (ME && !ME.perms.includes(v)) { const first = ME.perms.find(k => document.querySelector(`.side .nav[data-view="${k}"]`)); if (first && v !== first) { location.hash = '#' + (document.querySelector(`.side .nav[data-view="${first}"]`).getAttribute('href') || '').replace('#', ''); return; } }
   $('viewQuotes').hidden = v !== 'presupuestos';
   $('viewStatus').hidden = v !== 'estados';
   $('viewExpenses').hidden = v !== 'gastos'; $('viewFull').hidden = v !== 'full';
   $('viewResults').hidden = v !== 'resultado'; $('viewStock').hidden = v !== 'stock'; $('viewSuggest').hidden = v !== 'sugerencias'; $('viewWeb').hidden = v !== 'web'; $('viewHours').hidden = v !== 'horarios'; $('viewManuals').hidden = v !== 'manuales'; $('viewCalc').hidden = v !== 'calculadora'; $('viewPLabel').hidden = v !== 'etiquetas'; $('viewShipLabels').hidden = v !== 'impresion'; $('viewClaims').hidden = v !== 'reclamos'; $('viewListings').hidden = v !== 'publicaciones'; $('viewPublish').hidden = v !== 'publicar'; $('viewWebcat').hidden = v !== 'webcat'; $('viewComp').hidden = v !== 'competencia'; $('viewFunnel').hidden = v !== 'embudo'; $('viewHealth').hidden = v !== 'salud'; $('viewPayroll').hidden = v !== 'sueldos'; $('viewUsers').hidden = v !== 'usuarios'; $('viewActivity').hidden = v !== 'actividad'; $('viewTuyo').hidden = v !== 'tuyo';
-  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes';
+  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes'; $('viewStockAlerts').hidden = v !== 'alertas';
   $('viewRanking').hidden = v !== 'ranking'; $('viewPrices').hidden = v !== 'precios';
   document.querySelectorAll('.side .nav').forEach(a => a.classList.toggle('active', a.dataset.view === v));
   if (v === 'ventas') { loadSales(); loadCosts(false); }
@@ -3640,6 +3658,7 @@ function showView() {
   if (v === 'webcat') loadWebcat(false);
   if (v === 'competencia') loadComp();
   if (v === 'mensajes') loadInbox();
+  if (v === 'alertas') loadStockAlerts();
   if (v === 'embudo') loadFunnel();
   if (v === 'sueldos') loadPayroll();
   if (v === 'usuarios') loadUsers();
@@ -4846,7 +4865,7 @@ async function pushOpen() {
   $('pushMsg').innerHTML = '';
   let topics = null;
   if (pushSub) { const st = await (await fetch('/api/push/status', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: pushSub.endpoint }) })).json().catch(() => null); topics = st && st.topics; }
-  $('pushQ').checked = !topics || topics.questions !== false; $('pushR').checked = !topics || topics.refill !== false;
+  $('pushQ').checked = !topics || topics.questions !== false; $('pushR').checked = !topics || topics.refill !== false; $('pushM').checked = !topics || topics.messages !== false; $('pushS').checked = !topics || topics.stock !== false;
   const blocked = Notification.permission === 'denied';
   $('pushState').innerHTML = pushSub ? '<span class="ok-t">✓ Activadas en esta compu.</span>' : blocked ? '<span class="err-t">El navegador tiene bloqueadas las notificaciones de este panel: tocá el candado al lado de la dirección → Notificaciones → Permitir, y volvé a tocar Activar.</span>' : '<span class="muted">Todavía no están activadas en esta compu.</span>';
   $('pushOn').textContent = pushSub ? 'Guardar' : 'Activar'; $('pushOff').hidden = !pushSub; $('pushTest').hidden = !pushSub;
@@ -4858,7 +4877,7 @@ $('pushOn').onclick = async () => {
     if (!pushReg) pushReg = await navigator.serviceWorker.register('/sw.js');
     if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') throw new Error('No diste permiso para las notificaciones (si dice "bloqueado", tocá el candado al lado de la dirección → Notificaciones → Permitir).');
     if (!pushSub) { const k = await (await fetch('/api/push/key')).json(); pushSub = await pushReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushB64(k.key) }); }
-    const d = await (await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: pushSub.toJSON(), label: pushLabel(), topics: { questions: $('pushQ').checked, refill: $('pushR').checked } }) })).json();
+    const d = await (await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: pushSub.toJSON(), label: pushLabel(), topics: { questions: $('pushQ').checked, refill: $('pushR').checked, messages: $('pushM').checked, stock: $('pushS').checked } }) })).json();
     if (!d.ok) throw new Error(d.error || 'No se pudo guardar.');
     $('pushMsg').innerHTML = '<span class="ok-t">✓ Listo. Tocá "Probar" para ver cómo llega.</span>';
     $('pushOn').textContent = 'Guardar'; $('pushOff').hidden = false; $('pushTest').hidden = false; $('pushState').innerHTML = '<span class="ok-t">✓ Activadas en esta compu.</span>';
@@ -5145,6 +5164,55 @@ qsSoundLbl();
 setTimeout(qsCheck, 1500); setInterval(qsCheck, 15e3);
 // Con la sección abierta, la lista se refresca sola.
 setInterval(() => { if (!$('viewQuestions').hidden && document.visibilityState === 'visible') { const ta = document.activeElement; if (!(ta && ta.id && ta.id.startsWith('qsa-'))) loadQuestions(false); } }, 20e3);
+
+// ---------- Alertas de stock ----------
+let saData = null, saTab = 'alerts';
+async function loadStockAlerts(d) {
+  d = d || await (await fetch('/api/stock-alerts')).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
+  if (!d.ok) { $('saRows').innerHTML = `<tr><td class="err-t" style="padding:16px">${esc(d.error)}</td></tr>`; return; }
+  saData = d;
+  const accs = {}; for (const x of d.alerts.concat(d.last_now, d.out_now)) accs[x.account_id] = x.account;
+  const cur = $('saAcc').value;
+  $('saAcc').innerHTML = '<option value="">Todas las cuentas</option>' + Object.entries(accs).map(([k, v]) => `<option value="${esc(k)}"${k === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  $('saTab').querySelector('[data-t="alerts"]').textContent = `Avisos${d.pending ? ` (${d.pending})` : ''}`;
+  $('saTab').querySelector('[data-t="last"]').textContent = `Última unidad ahora (${d.last_now.length})`;
+  $('saTab').querySelector('[data-t="out"]').textContent = `Sin stock ahora (${d.out_now.length})`;
+  $('saInfo').innerHTML = !d.listings_at ? 'Primero entrá a <b>Mis publicaciones</b> para que el panel traiga tus publicaciones.' : `${d.checked_at ? 'Revisado ' + new Date(d.checked_at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Todavía no se revisó'} · se revisa solo cada 15 minutos. Avisa cuando una publicación baja a 1 unidad o a 0.${(d.errors || []).length ? ` <span class="err-t">⚠️ ${esc(d.errors.join(' · '))}</span>` : ''}`;
+  saRender(); saCount(d.pending);
+}
+function saRender() {
+  if (!saData) return;
+  const q = $('saQ').value.trim().toLowerCase(), acc = $('saAcc').value;
+  const ok = (x) => (!acc || x.account_id === acc) && (!q || (x.title + ' ' + x.sku).toLowerCase().includes(q));
+  const pub = (x) => `<div class="ls-pub">${x.thumb ? `<img src="${esc(x.thumb)}" alt="" loading="lazy">` : '<div class="ls-noimg">📦</div>'}<div style="min-width:0"><a class="lnk" href="${esc(x.link || '#')}" target="_blank" rel="noopener">${esc(x.title)}</a><div class="muted" style="font-size:12px">${x.sku ? 'SKU ' + esc(x.sku) : ''}${x.full ? ' · ⚡ Full' : ''}</div></div></div>`;
+  if (saTab === 'alerts') {
+    const list = saData.alerts.filter(ok);
+    $('saHead').innerHTML = '<tr><th>Cuándo</th><th>Aviso</th><th>Publicación</th><th>Cuenta</th><th style="text-align:right">Stock</th><th></th></tr>';
+    $('saRows').innerHTML = list.map(a => `<tr style="${a.done ? 'opacity:.55' : ''}"><td style="white-space:nowrap;font-size:12.5px">${new Date(a.at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
+      <td><b style="color:${a.kind === 'out' ? 'var(--err)' : '#d97706'}">${a.kind === 'out' ? '⛔ Sin stock' : '⚠️ Queda la última'}</b></td><td style="max-width:360px">${pub(a)}</td><td>${esc(a.account)}</td>
+      <td style="text-align:right;white-space:nowrap">${a.from} → <b>${a.to}</b></td><td>${a.done ? '<span class="muted">visto</span>' : `<button class="btn small" data-sadone="${esc(a.id)}">✓ Visto</button>`}</td></tr>`).join('')
+      || `<tr><td colspan="6" class="muted" style="padding:24px;text-align:center">${saData.checked_at ? 'No hay avisos. Cuando una publicación baje a 1 unidad o se quede sin stock, aparece acá.' : 'La primera revisión anota el stock de cada publicación; los avisos empiezan desde ahí.'}</td></tr>`;
+  } else {
+    const list = (saTab === 'last' ? saData.last_now : saData.out_now).filter(ok);
+    $('saHead').innerHTML = '<tr><th>Publicación</th><th>Cuenta</th><th style="text-align:right">Precio</th><th style="text-align:right">Vendidos</th><th style="text-align:right">Stock</th><th>Estado</th></tr>';
+    $('saRows').innerHTML = list.map(x => `<tr><td style="max-width:400px">${pub(x)}</td><td>${esc(x.account)}</td><td class="price" style="text-align:right">${money(x.price)}</td><td style="text-align:right">${x.sold}</td><td style="text-align:right"><b style="color:${x.stock ? '#d97706' : 'var(--err)'}">${x.stock || 0}</b></td><td style="font-size:12.5px">${x.status === 'paused' ? 'Pausada por falta de stock' : 'Activa'}</td></tr>`).join('')
+      || `<tr><td colspan="6" class="muted" style="padding:24px;text-align:center">${saTab === 'last' ? 'Ninguna publicación tiene 1 sola unidad.' : 'Ninguna publicación está sin stock.'}</td></tr>`;
+  }
+}
+function saCount(n) { $('saBadge').hidden = !n; $('saBadge').textContent = n > 99 ? '99+' : n; }
+$('saTab').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; saTab = b.dataset.t; $('saTab').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); saRender(); };
+$('saAcc').onchange = saRender; $('saQ').oninput = saRender;
+$('saCheck').onclick = async () => { $('saInfo').textContent = '↻ Revisando el stock de todas las publicaciones…'; const d = await lsPost('/api/stock-alerts/check'); loadStockAlerts(d.ok ? d : null); };
+$('saAll').onclick = async () => { await lsPost('/api/stock-alerts/done', { all: true }); loadStockAlerts(); };
+$('saRows').addEventListener('click', async (e) => { const b = e.target.closest('[data-sadone]'); if (!b) return; await lsPost('/api/stock-alerts/done', { id: b.dataset.sadone }); loadStockAlerts(); });
+let saLast = null;
+async function saCheckCount() {
+  const d = await (await fetch('/api/stock-alerts/count')).json().catch(() => null); if (!d) return;
+  saCount(d.pending || 0);
+  if (saLast != null && d.pending > saLast && !$('viewStockAlerts').hidden) loadStockAlerts();
+  saLast = d.pending;
+}
+setTimeout(saCheckCount, 2500); setInterval(saCheckCount, 60e3);
 
 // ---------- Mensajes de compradores (mensajería de la compra) ----------
 let ibData = null, ibTab = 'wait', ibCur = null, ibConv = null;

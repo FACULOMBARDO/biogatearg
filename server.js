@@ -109,7 +109,7 @@ function getUser(req) {
     if (uid === 'owner') { if (v === (users.ownerVersion() || '1')) req._user = OWNER; return req._user; }
     const u = users.get(uid);
     if (!u || u.active === false || String(u.v || 1) !== v) return null;
-    req._user = { id: u.id, name: u.name, owner: false, perms: (u.perms || []).concat((u.perms || []).includes('preguntas') && !(u.perms || []).includes('mensajes') ? ['mensajes'] : []), task_person: u.task_person || '' };
+    req._user = { id: u.id, name: u.name, owner: false, perms: (u.perms || []).concat((u.perms || []).includes('preguntas') && !(u.perms || []).includes('mensajes') ? ['mensajes'] : [], (u.perms || []).some(k => k === 'stock' || k === 'publicaciones') && !(u.perms || []).includes('alertas') ? ['alertas'] : []), task_person: u.task_person || '' };
   }
   return req._user;
 }
@@ -994,6 +994,11 @@ app.get('/api/ship-labels/file', (req, res) => {
   files.send(res, ref, { type: 'application/pdf', name: 'Etiquetas de envío.pdf', download: true });
 });
 app.get('/api/questions', (req, res) => res.json(questions.list()));
+const stockalert = require('./lib/stockalert');
+app.get('/api/stock-alerts', (req, res) => res.json({ ok: true, ...stockalert.view() }));
+app.get('/api/stock-alerts/count', (req, res) => res.json(stockalert.count()));
+app.post('/api/stock-alerts/check', lsWrap(async () => ({ fresh: await stockalert.tick(), ...stockalert.view() })));
+app.post('/api/stock-alerts/done', (req, res) => res.json({ ok: true, ...stockalert.done(String((req.body || {}).id || ''), !!(req.body || {}).all) }));
 const inbox = require('./lib/inbox');
 app.get('/api/inbox', (req, res) => res.json({ ok: true, ...inbox.list(req.query.account) }));
 app.get('/api/inbox/count', (req, res) => res.json(inbox.count()));
@@ -1521,7 +1526,7 @@ async function backfillSaleDates(until = Infinity) {
   }
 }
 // En Vercel: cada vez que alguien usa el panel se fija qué toca actualizar (con la última vez guardada en la base).
-const EVERY = { health: 6 * 3600e3, funnel: 20 * 3600e3, competition: 20 * 3600e3, listings: 12 * 3600e3, claims: 20 * 60e3, questions: 10 * 60e3, inbox: 5 * 60e3, sales: 15 * 60e3, woo: 15 * 60e3, costs: 6 * 3600e3, web: 6 * 3600e3, manuals: 24 * 3600e3, backfill: 24 * 3600e3, social: 5 * 60e3, together: 6 * 3600e3, fullage: 20 * 60e3 };
+const EVERY = { health: 6 * 3600e3, funnel: 20 * 3600e3, competition: 20 * 3600e3, listings: 12 * 3600e3, claims: 20 * 60e3, questions: 10 * 60e3, inbox: 5 * 60e3, stockalert: 15 * 60e3, sales: 15 * 60e3, woo: 15 * 60e3, costs: 6 * 3600e3, web: 6 * 3600e3, manuals: 24 * 3600e3, backfill: 24 * 3600e3, social: 5 * 60e3, together: 6 * 3600e3, fullage: 20 * 60e3 };
 let autoBusy = false;
 function autoTasks(force = false) {
   if (autoBusy || MISSING.length) return [];
@@ -1537,6 +1542,7 @@ function autoTasks(force = false) {
     if (due('health')) { stamp.last_health = new Date().toISOString(); runs.push(bg(require('./lib/health').refresh().catch(e => console.log('Salud:', e.message)))); }
     if (due('funnel') && store.getListings().updated_at) { stamp.last_funnel = new Date().toISOString(); require('./lib/funnel').refresh(); }
     if (due('claims')) { stamp.last_claims = new Date().toISOString(); runs.push(bg(require('./lib/claims').sync().catch(e => console.log('Reclamos:', e.message)))); }
+    if (due('stockalert') && store.getListings().updated_at) { stamp.last_stockalert = new Date().toISOString(); runs.push(bg(require('./lib/stockalert').tick().catch(e => console.log('Stock alertas:', e.message)))); }
     if (due('inbox')) { stamp.last_inbox = new Date().toISOString(); runs.push(bg(require('./lib/inbox').syncAll().catch(e => console.log('Mensajes:', e.message)))); }
     if (due('questions')) { stamp.last_questions = new Date().toISOString(); runs.push(bg(questions.syncAll().catch(e => console.log('Preguntas:', e.message)))); }
     runs.push(bg(refillPush(false).catch(() => {})));

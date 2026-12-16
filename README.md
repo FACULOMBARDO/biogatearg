@@ -150,6 +150,15 @@ El botón **Mejorar** abre la publicación (ficha, fotos, descripción, precio).
 ### 🛡️ Salud de cuentas
 Reputación oficial de Mercado Libre de cada cuenta (termómetro, MercadoLíder) y, sobre las ventas de los últimos 60 días: **reclamos, cancelaciones y despachos con demora**, con barra contra el límite y cuántos "quedan" antes de pasarlo. Guarda el historial diario y **avisa** (con notificación a la compu, una vez por día) si una cuenta baja de color, pierde MercadoLíder o se acerca al límite. Se revisa sola cada 6 horas. Los límites de alerta (por defecto prudentes: reclamos 1%, cancelaciones 1%, demoras 10%, avisar al 70%) se cambian en "Límites para las alertas".
 
+### 🚨 Alertas de stock
+En el menú, arriba de Stock. Cada 15 minutos revisa el stock de las publicaciones de Mercado Libre de todas las cuentas (activas y pausadas por falta de stock) y avisa:
+- **⚠️ Queda la última:** la publicación bajó a 1 unidad (por ejemplo tenía 2 y vendiste una).
+- **⛔ Sin stock:** la publicación bajó a 0.
+- Cada aviso dice qué publicación es, en qué cuenta, el SKU, si es Full y cómo bajó el stock (2 → 1). Llega notificación a las compus y celulares que las tengan activadas (se puede apagar en 🔔 Notificaciones) y el número rojo del menú cuenta los avisos sin ver. **✓ Visto** los marca.
+- Pestañas **Última unidad ahora** y **Sin stock ahora**: todas las publicaciones que hoy tienen 1 o 0 unidades, ordenadas por las que más se venden.
+- La primera revisión solo anota el stock de cada publicación; los avisos empiezan desde ahí. Las publicaciones nuevas se suman cuando se actualiza Mis publicaciones.
+- Lo ven el dueño y los usuarios con permiso de Stock, Mis publicaciones o Alertas de stock.
+
 ### ✉️ Mensajes (mensajería de la compra)
 En el menú, debajo de Preguntas. Junta los mensajes que mandan los compradores por la mensajería de la compra de todas las cuentas de Mercado Libre:
 - Lista con comprador, cuenta, producto y último mensaje. Pestañas **Para responder** (el último mensaje es del comprador), **Sin leer** y **Todos**; filtro por cuenta y buscador.
