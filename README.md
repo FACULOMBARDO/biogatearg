@@ -150,6 +150,14 @@ El botón **Mejorar** abre la publicación (ficha, fotos, descripción, precio).
 ### 🛡️ Salud de cuentas
 Reputación oficial de Mercado Libre de cada cuenta (termómetro, MercadoLíder) y, sobre las ventas de los últimos 60 días: **reclamos, cancelaciones y despachos con demora**, con barra contra el límite y cuántos "quedan" antes de pasarlo. Guarda el historial diario y **avisa** (con notificación a la compu, una vez por día) si una cuenta baja de color, pierde MercadoLíder o se acerca al límite. Se revisa sola cada 6 horas. Los límites de alerta (por defecto prudentes: reclamos 1%, cancelaciones 1%, demoras 10%, avisar al 70%) se cambian en "Límites para las alertas".
 
+### ✉️ Mensajes (mensajería de la compra)
+En el menú, debajo de Preguntas. Junta los mensajes que mandan los compradores por la mensajería de la compra de todas las cuentas de Mercado Libre:
+- Lista con comprador, cuenta, producto y último mensaje. Pestañas **Para responder** (el último mensaje es del comprador), **Sin leer** y **Todos**; filtro por cuenta y buscador.
+- Al abrir una conversación se ve todo el chat con la venta (producto, cantidad, total y link a la venta en ML) y se responde desde ahí (Mercado Libre deja hasta 350 caracteres por mensaje). Los archivos que manda el comprador se ven en Mercado Libre.
+- El número rojo en el menú son los mensajes sin leer. Llega notificación a las compus y celulares que activaron las notificaciones.
+- El panel revisa los mensajes sin leer de cada cuenta cada 5 minutos (y con **Buscar mensajes nuevos**). Para que lleguen al instante, en developers de Mercado Libre activá también el tópico **Messages** en la misma app de las preguntas.
+- Lo ven el dueño y los usuarios con permiso de **Preguntas** o **Mensajes de compradores**.
+
 ### 🔎 Competencia
 Al final del menú lateral. Para cada producto tuyo (agrupado por SKU entre cuentas) busca **quién más lo vende en el catálogo de Mercado Libre** y, **una vez por día**, anota cuántos vendidos tiene cada competidor y a qué precio. Con eso calcula:
 - **Cuántas vendió cada competidor** en los últimos 7, 30 o 60 días y si subió o bajó el precio. Las ventas por período se completan a medida que pasan los días desde que se empezó a medir (no hay datos de antes).

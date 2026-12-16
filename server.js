@@ -109,7 +109,7 @@ function getUser(req) {
     if (uid === 'owner') { if (v === (users.ownerVersion() || '1')) req._user = OWNER; return req._user; }
     const u = users.get(uid);
     if (!u || u.active === false || String(u.v || 1) !== v) return null;
-    req._user = { id: u.id, name: u.name, owner: false, perms: u.perms || [], task_person: u.task_person || '' };
+    req._user = { id: u.id, name: u.name, owner: false, perms: (u.perms || []).concat((u.perms || []).includes('preguntas') && !(u.perms || []).includes('mensajes') ? ['mensajes'] : []), task_person: u.task_person || '' };
   }
   return req._user;
 }
@@ -236,6 +236,9 @@ app.post('/api/ml/notify', (req, res) => {
   if (mine && String(b.topic || '').startsWith('questions') && store.getAccount(String(b.user_id))) {
     questions.markWebhook();
     bg(questions.onNotify(b).then(() => store.flush()).catch(e => console.log('Pregunta:', e.message)));
+  }
+  if (mine && String(b.topic || '') === 'messages' && store.getAccount(String(b.user_id))) {
+    bg(require('./lib/inbox').onNotify(b).then(() => store.flush()).catch(e => console.log('Mensaje:', e.message)));
   }
   if (mine) bg(questions.checkLate().then(n => n && store.flush()).catch(() => {}));
   res.status(200).json({ ok: true });
@@ -991,6 +994,12 @@ app.get('/api/ship-labels/file', (req, res) => {
   files.send(res, ref, { type: 'application/pdf', name: 'Etiquetas de envío.pdf', download: true });
 });
 app.get('/api/questions', (req, res) => res.json(questions.list()));
+const inbox = require('./lib/inbox');
+app.get('/api/inbox', (req, res) => res.json({ ok: true, ...inbox.list(req.query.account) }));
+app.get('/api/inbox/count', (req, res) => res.json(inbox.count()));
+app.post('/api/inbox/sync', lsWrap(async () => ({ errors: await inbox.syncAll() })));
+app.get('/api/inbox/conv', lsWrap(req => inbox.open(String(req.query.key || ''), req.query.refresh === '1')));
+app.post('/api/inbox/reply', lsWrap(req => inbox.reply(String((req.body || {}).key || ''), (req.body || {}).text, req.user && (req.user.name || req.user.username))));
 app.get('/api/questions/count', (req, res) => { bg(questions.checkLate().then(n => n && store.flush()).catch(() => {})); res.json(questions.count()); });
 app.get('/api/questions/stats', async (req, res) => { try { res.json({ ok: true, ...(await questions.stats(req.query.period || req.query.days, req.query.account)) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });
 app.put('/api/questions/hours', (req, res) => { try { res.json({ ok: true, hours: questions.saveHours(req.body || {}) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });
@@ -1512,7 +1521,7 @@ async function backfillSaleDates(until = Infinity) {
   }
 }
 // En Vercel: cada vez que alguien usa el panel se fija qué toca actualizar (con la última vez guardada en la base).
-const EVERY = { health: 6 * 3600e3, funnel: 20 * 3600e3, competition: 20 * 3600e3, listings: 12 * 3600e3, claims: 20 * 60e3, questions: 10 * 60e3, sales: 15 * 60e3, woo: 15 * 60e3, costs: 6 * 3600e3, web: 6 * 3600e3, manuals: 24 * 3600e3, backfill: 24 * 3600e3, social: 5 * 60e3, together: 6 * 3600e3, fullage: 20 * 60e3 };
+const EVERY = { health: 6 * 3600e3, funnel: 20 * 3600e3, competition: 20 * 3600e3, listings: 12 * 3600e3, claims: 20 * 60e3, questions: 10 * 60e3, inbox: 5 * 60e3, sales: 15 * 60e3, woo: 15 * 60e3, costs: 6 * 3600e3, web: 6 * 3600e3, manuals: 24 * 3600e3, backfill: 24 * 3600e3, social: 5 * 60e3, together: 6 * 3600e3, fullage: 20 * 60e3 };
 let autoBusy = false;
 function autoTasks(force = false) {
   if (autoBusy || MISSING.length) return [];
@@ -1528,6 +1537,7 @@ function autoTasks(force = false) {
     if (due('health')) { stamp.last_health = new Date().toISOString(); runs.push(bg(require('./lib/health').refresh().catch(e => console.log('Salud:', e.message)))); }
     if (due('funnel') && store.getListings().updated_at) { stamp.last_funnel = new Date().toISOString(); require('./lib/funnel').refresh(); }
     if (due('claims')) { stamp.last_claims = new Date().toISOString(); runs.push(bg(require('./lib/claims').sync().catch(e => console.log('Reclamos:', e.message)))); }
+    if (due('inbox')) { stamp.last_inbox = new Date().toISOString(); runs.push(bg(require('./lib/inbox').syncAll().catch(e => console.log('Mensajes:', e.message)))); }
     if (due('questions')) { stamp.last_questions = new Date().toISOString(); runs.push(bg(questions.syncAll().catch(e => console.log('Preguntas:', e.message)))); }
     runs.push(bg(refillPush(false).catch(() => {})));
     if (due('woo')) { stamp.last_woo = new Date().toISOString(); wooAuto(); }

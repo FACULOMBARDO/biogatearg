@@ -655,3 +655,19 @@ input[type=time], input[type=url] { font: inherit; padding: 9px 11px; border: 1p
 .pb-bmbtn{cursor:grab;margin:0 4px}
 .fa-table th{white-space:nowrap;font-size:12.5px}
 .fa-table td{vertical-align:top}
+
+/* Mensajes de compradores */
+.ib-wrap{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:12px;align-items:start}
+.ib-list{display:flex;flex-direction:column;gap:6px;max-height:72vh;overflow:auto}
+.ib-list .card{margin:0}
+.ib-item{padding:10px 12px;cursor:pointer}
+.ib-item.on{outline:2px solid var(--accent,#9b27c4)}
+.ib-thread{margin:0;padding:0;display:flex;flex-direction:column;max-height:72vh;min-height:300px}
+.ib-head{display:flex;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line,#eee)}
+.ib-msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.ib-msg{max-width:78%;padding:8px 11px;border-radius:12px;background:var(--soft,#f3f4f6);font-size:13.5px;align-self:flex-start;color:var(--text)}
+.ib-msg.me{align-self:flex-end;background:rgba(155,39,196,.12)}
+.ib-t{font-size:11px;color:var(--muted);margin-top:3px;text-align:right}
+.ib-reply{padding:10px 14px;border-top:1px solid var(--line,#eee)}
+.ib-reply textarea{width:100%;resize:vertical;box-sizing:border-box}
+@media (max-width:800px){.ib-wrap{grid-template-columns:1fr}}

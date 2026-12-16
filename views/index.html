@@ -31,6 +31,7 @@
 <aside class="side">
   <a href="#ventas" class="nav" data-view="ventas"><span class="ic">💰</span><span>Ventas</span></a>
   <a href="#preguntas" class="nav" data-view="preguntas"><span class="ic">💬</span><span>Preguntas</span><span class="nav-badge" id="qsBadge" hidden></span></a>
+  <a href="#mensajes" class="nav" data-view="mensajes"><span class="ic">✉️</span><span>Mensajes</span><span class="nav-badge" id="ibBadge" hidden></span></a>
   <a href="#resultado" class="nav" data-view="resultado"><span class="ic">📊</span><span>Resultado del mes</span></a>
   <a href="#tareas" class="nav" data-view="tareas"><span class="ic">✅</span><span>Tareas</span></a>
   <a href="#recompras" class="nav" data-view="recompras"><span class="ic">🔔</span><span>Recompras</span><span class="nav-badge" id="rfBadge" hidden></span></a>
@@ -390,6 +391,24 @@
   </div>
 </section>
 
+<section id="viewInbox" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <h1 class="page-title">Mensajes <span class="muted" style="font-size:15px;font-weight:500">· lo que escriben los compradores en la mensajería de la compra</span></h1>
+    <button class="btn" id="ibSync">↻ Buscar mensajes nuevos</button>
+  </div>
+  <div class="card" style="padding:12px 14px">
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <div class="seg" id="ibTab"><button data-t="wait" class="on">Para responder</button><button data-t="unread">Sin leer</button><button data-t="all">Todos</button></div>
+      <select id="ibAcc"><option value="">Todas las cuentas</option></select>
+      <input type="search" id="ibQ" placeholder="Buscar comprador, producto o venta…" style="flex:1;max-width:300px">
+    </div>
+    <div id="ibInfo" class="muted" style="font-size:12.5px;margin-top:8px"></div>
+  </div>
+  <div class="ib-wrap">
+    <div id="ibList" class="ib-list"></div>
+    <div id="ibThread" class="card ib-thread"><div class="muted" style="padding:30px;text-align:center">Elegí una conversación.</div></div>
+  </div>
+</section>
 <section id="viewQuestions" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:12px">
     <h1 class="page-title">Preguntas <span class="muted" style="font-size:15px;font-weight:500">· de todas tus cuentas</span></h1>
@@ -3590,13 +3609,13 @@ $('wcCatList').addEventListener('click', async (e) => {
 });
 
 function showView() {
-  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
+  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#mensajes': 'mensajes', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
   if (ME && !ME.perms.includes(v)) { const first = ME.perms.find(k => document.querySelector(`.side .nav[data-view="${k}"]`)); if (first && v !== first) { location.hash = '#' + (document.querySelector(`.side .nav[data-view="${first}"]`).getAttribute('href') || '').replace('#', ''); return; } }
   $('viewQuotes').hidden = v !== 'presupuestos';
   $('viewStatus').hidden = v !== 'estados';
   $('viewExpenses').hidden = v !== 'gastos'; $('viewFull').hidden = v !== 'full';
   $('viewResults').hidden = v !== 'resultado'; $('viewStock').hidden = v !== 'stock'; $('viewSuggest').hidden = v !== 'sugerencias'; $('viewWeb').hidden = v !== 'web'; $('viewHours').hidden = v !== 'horarios'; $('viewManuals').hidden = v !== 'manuales'; $('viewCalc').hidden = v !== 'calculadora'; $('viewPLabel').hidden = v !== 'etiquetas'; $('viewShipLabels').hidden = v !== 'impresion'; $('viewClaims').hidden = v !== 'reclamos'; $('viewListings').hidden = v !== 'publicaciones'; $('viewPublish').hidden = v !== 'publicar'; $('viewWebcat').hidden = v !== 'webcat'; $('viewComp').hidden = v !== 'competencia'; $('viewFunnel').hidden = v !== 'embudo'; $('viewHealth').hidden = v !== 'salud'; $('viewPayroll').hidden = v !== 'sueldos'; $('viewUsers').hidden = v !== 'usuarios'; $('viewActivity').hidden = v !== 'actividad'; $('viewTuyo').hidden = v !== 'tuyo';
-  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas';
+  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes';
   $('viewRanking').hidden = v !== 'ranking'; $('viewPrices').hidden = v !== 'precios';
   document.querySelectorAll('.side .nav').forEach(a => a.classList.toggle('active', a.dataset.view === v));
   if (v === 'ventas') { loadSales(); loadCosts(false); }
@@ -3620,6 +3639,7 @@ function showView() {
   if (v === 'publicar') loadPublish();
   if (v === 'webcat') loadWebcat(false);
   if (v === 'competencia') loadComp();
+  if (v === 'mensajes') loadInbox();
   if (v === 'embudo') loadFunnel();
   if (v === 'sueldos') loadPayroll();
   if (v === 'usuarios') loadUsers();
@@ -5125,6 +5145,70 @@ qsSoundLbl();
 setTimeout(qsCheck, 1500); setInterval(qsCheck, 15e3);
 // Con la sección abierta, la lista se refresca sola.
 setInterval(() => { if (!$('viewQuestions').hidden && document.visibilityState === 'visible') { const ta = document.activeElement; if (!(ta && ta.id && ta.id.startsWith('qsa-'))) loadQuestions(false); } }, 20e3);
+
+// ---------- Mensajes de compradores (mensajería de la compra) ----------
+let ibData = null, ibTab = 'wait', ibCur = null, ibConv = null;
+const ibWhen = (d) => { const t = new Date(d), n = new Date(); return t.toDateString() === n.toDateString() ? t.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+async function loadInbox() {
+  const d = await (await fetch('/api/inbox' + ($('ibAcc').value ? '?account=' + $('ibAcc').value : ''))).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
+  if (!d.ok) { $('ibList').innerHTML = `<div class="card err-t" style="padding:16px">${esc(d.error)}</div>`; return; }
+  ibData = d;
+  if ($('ibAcc').options.length <= 1) {
+    const accs = {}; for (const c of d.items) accs[c.account_id] = c.account;
+    $('ibAcc').innerHTML = '<option value="">Todas las cuentas</option>' + Object.entries(accs).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+  }
+  $('ibInfo').innerHTML = `${d.last_sync ? 'Revisado ' + ibWhen(d.last_sync) : 'Todavía no se revisó'} · se revisa solo cada 5 minutos${d.webhook_at ? ' y los mensajes llegan al instante' : ''}.${(d.errors || []).length ? ` <span class="err-t">⚠️ ${esc(d.errors.join(' · '))}</span>` : ''}`;
+  ibRender();
+}
+function ibRender() {
+  if (!ibData) return;
+  const q = $('ibQ').value.trim().toLowerCase();
+  const list = ibData.items.filter(c => (ibTab === 'all' || (ibTab === 'unread' ? c.unread : c.waiting)) && (!q || [c.order?.buyer, c.order?.buyer_name, c.order?.title, c.order?.order_id, c.pack_id, c.last_text].join(' ').toLowerCase().includes(q)));
+  $('ibList').innerHTML = list.map(c => `<div class="card ib-item${ibCur === c.key ? ' on' : ''}" data-ib="${esc(c.key)}">
+    <div class="row" style="justify-content:space-between;gap:6px"><b>${esc(c.order?.buyer_name || c.order?.buyer || 'Comprador')}</b><span class="muted" style="font-size:11.5px;white-space:nowrap">${ibWhen(c.last_at)}</span></div>
+    <div class="muted" style="font-size:12px">${esc(c.account)}${c.order?.title ? ' · ' + esc(c.order.title.slice(0, 50)) : ''}</div>
+    <div style="font-size:13px;margin-top:3px;display:flex;gap:6px;align-items:center"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.last_mine ? '<span class="muted">Vos: </span>' : ''}${esc(c.last_text || '📎 archivo')}</span>${c.unread ? `<span class="nav-badge">${c.unread}</span>` : ''}</div>
+    ${c.blocked ? '<div class="err-t" style="font-size:11.5px">Conversación bloqueada por ML</div>' : ''}
+  </div>`).join('') || `<div class="card muted" style="padding:20px">${ibTab === 'wait' ? 'No hay mensajes para responder.' : 'No hay mensajes con este filtro.'}</div>`;
+}
+async function ibOpen(key, refresh) {
+  ibCur = key; ibRender();
+  $('ibThread').innerHTML = '<div class="muted" style="padding:20px">Cargando…</div>';
+  const d = await (await fetch(`/api/inbox/conv?key=${encodeURIComponent(key)}${refresh ? '&refresh=1' : ''}`)).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
+  if (!d.ok) { $('ibThread').innerHTML = `<div class="err-t" style="padding:20px">${esc(d.error)}</div>`; return; }
+  ibConv = d.conv; ibThread();
+  const it = ibData && ibData.items.find(x => x.key === key); if (it) { it.unread = 0; ibRender(); } ibCheck();
+}
+function ibThread() {
+  const c = ibConv, o = c.order || {};
+  $('ibThread').innerHTML = `<div class="ib-head"><div><b>${esc(o.buyer_name || o.buyer || 'Comprador')}</b>${o.buyer && o.buyer_name ? ` <span class="muted">(${esc(o.buyer)})</span>` : ''}<div class="muted" style="font-size:12.5px">${esc(c.account)} · ${o.title ? esc(o.title) + (o.qty > 1 ? ' x' + o.qty : '') + ' · ' : ''}${o.total ? money(o.total) + ' · ' : ''}Venta <a class="lnk" href="https://www.mercadolibre.com.ar/ventas/${esc(o.order_id || c.pack_id)}/detalle" target="_blank" rel="noopener">${esc(o.order_id || c.pack_id)}</a></div></div><button class="btn small" id="ibRefresh" title="Actualizar">↻</button></div>
+  <div class="ib-msgs" id="ibMsgs">${(c.messages || []).map(m => `<div class="ib-msg${m.mine ? ' me' : ''}"><div>${esc(m.text).replace(/\n/g, '<br>')}</div>${m.files.map(f => `<div style="font-size:12px;margin-top:4px">📎 ${esc(f.name)} <span class="muted">(miralo en Mercado Libre)</span></div>`).join('')}<div class="ib-t">${ibWhen(m.date)}${m.mine && m.read ? ' · leído' : ''}</div></div>`).join('') || '<div class="muted">Sin mensajes.</div>'}</div>
+  ${c.blocked ? `<div class="err-t" style="padding:10px 14px;font-size:13px">Mercado Libre bloqueó esta conversación (${esc(c.blocked)}): no se puede responder desde acá.</div>` : `<div class="ib-reply"><textarea id="ibText" rows="3" maxlength="350" placeholder="Escribí tu respuesta…"></textarea><div class="row" style="justify-content:space-between;margin-top:6px;gap:8px"><span class="muted" id="ibLen" style="font-size:12px">0 / 350</span><span id="ibMsg" style="font-size:12.5px;flex:1;text-align:right"></span><button class="btn primary" id="ibSend">Enviar</button></div></div>`}`;
+  const box = $('ibMsgs'); box.scrollTop = box.scrollHeight;
+  if ($('ibText')) $('ibText').oninput = () => { $('ibLen').textContent = `${$('ibText').value.length} / 350`; };
+}
+$('ibThread').addEventListener('click', async (e) => {
+  if (e.target.id === 'ibRefresh') { ibOpen(ibCur, true); return; }
+  if (e.target.id === 'ibSend') {
+    const text = $('ibText').value.trim(); if (!text) return;
+    e.target.disabled = true; $('ibMsg').textContent = 'Enviando…';
+    const r = await lsPost('/api/inbox/reply', { key: ibCur, text });
+    if (!r.ok) { e.target.disabled = false; $('ibMsg').innerHTML = `<span class="err-t">${esc(r.error)}</span>`; return; }
+    ibConv = r.conv; ibThread(); loadInbox();
+  }
+});
+$('ibList').addEventListener('click', (e) => { const c = e.target.closest('[data-ib]'); if (c) ibOpen(c.dataset.ib); });
+$('ibTab').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; ibTab = b.dataset.t; $('ibTab').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); ibRender(); };
+$('ibAcc').onchange = loadInbox; $('ibQ').oninput = ibRender;
+$('ibSync').onclick = async () => { $('ibInfo').textContent = '↻ Buscando mensajes nuevos en todas las cuentas…'; await lsPost('/api/inbox/sync'); loadInbox(); };
+let ibLastUnread = null;
+async function ibCheck() {
+  const d = await (await fetch('/api/inbox/count')).json().catch(() => null); if (!d) return;
+  const n = d.unread || 0; $('ibBadge').hidden = !n; $('ibBadge').textContent = n > 99 ? '99+' : n;
+  if (ibLastUnread != null && n > ibLastUnread && !$('viewInbox').hidden) loadInbox();
+  ibLastUnread = n;
+}
+setTimeout(ibCheck, 2000); setInterval(ibCheck, 20e3);
 
 // ---------- Recompras (fin de suplemento) ----------
 let rfSel = new Set(), rfData = null, rfTab = 'today', rfCur = null, rfKind = 'ml', rfTexts = null;
