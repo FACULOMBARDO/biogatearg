@@ -661,12 +661,12 @@ input[type=time], input[type=url] { font: inherit; padding: 9px 11px; border: 1p
 .ib-list{display:flex;flex-direction:column;gap:6px;max-height:72vh;overflow:auto}
 .ib-list .card{margin:0}
 .ib-item{padding:10px 12px;cursor:pointer}
-.ib-item.on{outline:2px solid var(--accent,#9b27c4)}
+.ib-item.on{outline:2px solid var(--brand)}
 .ib-thread{margin:0;padding:0;display:flex;flex-direction:column;max-height:72vh;min-height:300px}
 .ib-head{display:flex;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line,#eee)}
 .ib-msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.ib-msg{max-width:78%;padding:8px 11px;border-radius:12px;background:var(--soft,#f3f4f6);font-size:13.5px;align-self:flex-start;color:var(--text)}
-.ib-msg.me{align-self:flex-end;background:rgba(155,39,196,.12)}
+.ib-msg{max-width:78%;padding:8px 11px;border-radius:12px;background:var(--card-2);border:1px solid var(--line);font-size:13.5px;align-self:flex-start;color:var(--text)}
+.ib-msg.me{align-self:flex-end;background:var(--brand-2);border-color:transparent}
 .ib-t{font-size:11px;color:var(--muted);margin-top:3px;text-align:right}
 .ib-reply{padding:10px 14px;border-top:1px solid var(--line,#eee)}
 .ib-reply textarea{width:100%;resize:vertical;box-sizing:border-box}
@@ -674,8 +674,8 @@ input[type=time], input[type=url] { font: inherit; padding: 9px 11px; border: 1p
 
 /* Tendencias */
 .tr-kws{display:flex;flex-wrap:wrap;gap:6px}
-.tr-kw{display:inline-block;padding:5px 10px;border-radius:999px;background:var(--soft,#f3f4f6);font-size:13px;color:var(--text);text-decoration:none;border:1px solid transparent}
-.tr-kw:hover{border-color:var(--accent,#9b27c4)}
+.tr-kw{display:inline-block;padding:5px 10px;border-radius:999px;background:var(--card-2);font-size:13px;color:var(--text);text-decoration:none;border:1px solid var(--line)}
+.tr-kw:hover{border-color:var(--brand)}
 .tr-kw.have{background:rgba(22,163,74,.12)}
 .sa-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:320px}
 .sa-edit input{width:84px;padding:5px 8px}
