@@ -150,6 +150,9 @@ El botón **Mejorar** abre la publicación (ficha, fotos, descripción, precio).
 ### 🛡️ Salud de cuentas
 Reputación oficial de Mercado Libre de cada cuenta (termómetro, MercadoLíder) y, sobre las ventas de los últimos 60 días: **reclamos, cancelaciones y despachos con demora**, con barra contra el límite y cuántos "quedan" antes de pasarlo. Guarda el historial diario y **avisa** (con notificación a la compu, una vez por día) si una cuenta baja de color, pierde MercadoLíder o se acerca al límite. Se revisa sola cada 6 horas. Los límites de alerta (por defecto prudentes: reclamos 1%, cancelaciones 1%, demoras 10%, avisar al 70%) se cambian en "Límites para las alertas".
 
+### ☰ Menú por categorías
+El menú lateral está agrupado: **Ventas**, **Atención al cliente**, **Publicaciones y precios**, **Stock y envíos**, **Cuentas**, **Equipo** y **Administración** (gastos, sueldos y usuarios: solo el dueño). Al tocar una categoría se despliegan sus secciones; la de la sección actual se abre sola y el panel recuerda cuáles dejaste abiertas. Con una categoría cerrada, su número rojo suma los avisos de adentro. Cada empleado ve solo las categorías donde tiene algo habilitado. En el celular el menú queda en un botón **☰ Menú** arriba.
+
 ### 🔔 Notificaciones en el celular y la compu
 En **Preguntas** (o Recompras) → **🔔 Activar notificaciones**. Se elige qué avisar en cada aparato:
 - 💬 Pregunta nueva · 💰 **Venta nueva** (Mercado Libre, un aviso por carrito con cuenta, productos y total; y la web, cuando el pedido queda pagado) · ✉️ Mensaje de un comprador · 🚨 Última unidad o sin stock · 🔔 Recompras del día.

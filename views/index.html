@@ -58,7 +58,6 @@
   <a href="#estados" class="nav" data-view="estados"><span class="ic">📱</span><span>Estados de WhatsApp</span></a>
   <a href="#sugerencias" class="nav" data-view="sugerencias"><span class="ic">💡</span><span>Sugerencias</span></a>
   <a href="#web" class="nav" data-view="web"><span class="ic">🌐</span><span>Ventas web</span></a>
-  <div class="muted hide-sm" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin:12px 12px 4px">Nuevas</div>
   <a href="#reclamos" class="nav" data-view="reclamos"><span class="ic">⚠️</span><span>Reclamos</span><span class="nav-badge" id="clBadge" hidden></span></a>
   <a href="#impresion" class="nav" data-view="impresion"><span class="ic">🖨️</span><span>Impresión de etiquetas</span></a>
   <a href="#publicaciones" class="nav" data-view="publicaciones"><span class="ic">🗂️</span><span>Mis publicaciones</span></a>
@@ -3223,19 +3222,77 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+// ---------- Menú lateral agrupado por categorías ----------
+const NAV_GROUPS = [
+  { id: 'ventas', ic: '💰', label: 'Ventas', views: ['ventas', 'web', 'presupuestos', 'tuyo', 'resultado', 'ranking', 'embudo'] },
+  { id: 'atencion', ic: '💬', label: 'Atención al cliente', views: ['preguntas', 'mensajes', 'reclamos', 'opiniones', 'recompras', 'horarios', 'estados'] },
+  { id: 'publi', ic: '🗂️', label: 'Publicaciones y precios', views: ['publicaciones', 'publicar', 'webcat', 'precios', 'calculadora', 'competencia', 'tendencias'] },
+  { id: 'stock', ic: '📦', label: 'Stock y envíos', views: ['stock', 'alertas', 'full', 'flex', 'impresion', 'etiquetas'] },
+  { id: 'cuentas', ic: '🛡️', label: 'Cuentas', views: ['salud'] },
+  { id: 'equipo', ic: '👥', label: 'Equipo', views: ['tareas', 'manuales', 'sugerencias', 'actividad'] },
+  { id: 'admin', ic: '🏪', label: 'Administración', views: ['gastos', 'sueldos', 'usuarios'] },
+];
+let navOpen = {}; try { navOpen = JSON.parse(localStorage.getItem('bgNavOpen') || '{}') || {}; } catch {}
+const navSaveOpen = () => { try { localStorage.setItem('bgNavOpen', JSON.stringify(navOpen)); } catch {} };
+(function navBuild() {
+  const side = document.querySelector('.side'), foot = side.querySelector('.side-foot');
+  const links = Object.fromEntries([...side.querySelectorAll('.nav[data-view]')].map(a => [a.dataset.view, a]));
+  const used = new Set(NAV_GROUPS.flatMap(g => g.views));
+  // secciones que no estén en ninguna categoría van al final de Equipo
+  for (const v of Object.keys(links)) if (!used.has(v)) NAV_GROUPS[5].views.push(v);
+  const mob = document.createElement('button'); mob.type = 'button'; mob.className = 'nav-mobile'; mob.innerHTML = '<span>☰ Menú</span><span class="nav-cur"></span><span class="nav-badge" hidden></span>';
+  mob.onclick = () => side.classList.toggle('open');
+  side.insertBefore(mob, side.firstChild);
+  for (const g of NAV_GROUPS) {
+    const box = document.createElement('div'); box.className = 'nav-group'; box.dataset.group = g.id;
+    box.innerHTML = `<button type="button" class="nav-head"><span class="ic">${g.ic}</span><span class="nav-gl">${g.label}</span><span class="nav-badge" hidden></span><span class="nav-chev">›</span></button><div class="nav-items"></div>`;
+    const items = box.querySelector('.nav-items');
+    for (const v of g.views) if (links[v]) items.appendChild(links[v]);
+    box.querySelector('.nav-head').onclick = () => { const on = !box.classList.contains('open'); box.classList.toggle('open', on); navOpen[g.id] = on; navSaveOpen(); };
+    if (navOpen[g.id]) box.classList.add('open');
+    side.insertBefore(box, foot);
+  }
+  side.addEventListener('click', (e) => { if (e.target.closest('.nav[data-view]')) side.classList.remove('open'); });
+  // Los números rojos de las secciones también se suman en la categoría (y en el botón del celular)
+  // solo toca el DOM si cambia algo (si no, el observador se dispararía en bucle)
+  const setBadge = (el, n) => { const h = !n, t = n > 99 ? '99+' : String(n); if (el.hidden !== h) el.hidden = h; if (el.textContent !== t) el.textContent = t; };
+  let syncQ = false;
+  const sync = () => {
+    let total = 0;
+    for (const box of side.querySelectorAll('.nav-group')) {
+      let n = 0;
+      for (const b of box.querySelectorAll('.nav-items .nav:not([hidden]) .nav-badge:not([hidden])')) n += parseInt(b.textContent, 10) || (b.textContent.trim() ? 1 : 0);
+      setBadge(box.querySelector('.nav-head .nav-badge'), box.classList.contains('open') ? 0 : n); total += n;
+    }
+    setBadge(mob.querySelector('.nav-badge'), total);
+  };
+  new MutationObserver(() => { if (syncQ) return; syncQ = true; requestAnimationFrame(() => { syncQ = false; sync(); }); }).observe(side, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+  window.navSync = sync;
+})();
+// Oculta las categorías sin secciones habilitadas y abre la de la sección actual
+function navGroupsRefresh() {
+  for (const box of document.querySelectorAll('.side .nav-group')) box.hidden = ![...box.querySelectorAll('.nav-items .nav')].some(a => !a.hidden);
+  if (window.navSync) navSync();
+}
+function navOpenActive(v) {
+  const a = document.querySelector(`.side .nav[data-view="${v}"]`), box = a && a.closest('.nav-group');
+  if (box && !box.classList.contains('open')) { box.classList.add('open'); navOpen[box.dataset.group] = true; navSaveOpen(); }
+  const cur = document.querySelector('.side .nav-cur'); if (cur && a) cur.textContent = '· ' + a.textContent.replace(/\d+\+?$/, '').trim();
+}
+
 // ---------- Quién entró y qué puede ver ----------
 let ME = null;
 async function loadMe() {
   try { ME = await (await fetch('/api/me')).json(); } catch { ME = null; }
   if (!ME || !ME.ok) { ME = null; return; }
   document.querySelectorAll('.side .nav').forEach(a => { a.hidden = !ME.perms.includes(a.dataset.view); });
+  navGroupsRefresh();
   $('meBtn').hidden = false; $('meBtn').textContent = ME.owner ? '🔒 Mi contraseña' : '👤 ' + ME.name;
   if (!ME.owner) {
     $('settingsBtn').hidden = true;
     document.querySelectorAll('a[href="/connect"]').forEach(a => { a.hidden = true; });
     if (!ME.perms.includes('flex')) document.querySelectorAll('a[href="/escanear"]').forEach(a => { a.hidden = true; });
 
-    // Etiqueta "Nuevas" del menú: se oculta si no queda nada debajo
   }
 }
 $('meBtn').onclick = () => {
@@ -3671,6 +3728,7 @@ function showView() {
   $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes'; $('viewStockAlerts').hidden = v !== 'alertas'; $('viewReviews').hidden = v !== 'opiniones'; $('viewTrends').hidden = v !== 'tendencias';
   $('viewRanking').hidden = v !== 'ranking'; $('viewPrices').hidden = v !== 'precios';
   document.querySelectorAll('.side .nav').forEach(a => a.classList.toggle('active', a.dataset.view === v));
+  navOpenActive(v);
   if (v === 'ventas') { loadSales(); loadCosts(false); }
   if (v === 'ranking') loadRanking();
   if (v === 'precios') loadPrices();

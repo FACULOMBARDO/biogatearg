@@ -682,3 +682,26 @@ input[type=time], input[type=url] { font: inherit; padding: 9px 11px; border: 1p
 .sa-var{display:flex;align-items:center;gap:4px;font-size:12px}
 .sa-var span{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sa-var input{width:64px}
+
+/* ---------- Menú lateral por categorías ---------- */
+.side .nav-group { display: flex; flex-direction: column; }
+.side .nav-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
+.side .nav-head:hover { background: var(--card-2); }
+.side .nav-gl { flex: 1; }
+.side .nav-head .nav-badge { margin-left: 0; }
+.side .nav-chev { color: var(--muted); font-size: 16px; transition: transform .15s; }
+.side .nav-group.open .nav-chev { transform: rotate(90deg); }
+.side .nav-items { display: none; flex-direction: column; gap: 2px; margin: 2px 0 6px 14px; padding-left: 6px; border-left: 1px solid var(--line); }
+.side .nav-group.open .nav-items { display: flex; }
+.side .nav-items .nav { padding: 8px 10px; font-size: 14px; }
+.side .nav-items .nav .ic { font-size: 15px; width: 18px; }
+.side .nav-mobile { display: none; }
+@media (max-width: 800px) {
+  .side { flex-direction: column !important; overflow: visible !important; padding: 6px 12px !important; gap: 2px; }
+  .side .nav-mobile { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+  .side .nav-mobile .nav-cur { flex: 1; text-align: left; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side .nav-group, .side .side-foot { display: none; }
+  .side.open { max-height: calc(100vh - 70px); overflow-y: auto !important; }
+  .side.open .nav-group:not([hidden]) { display: flex; }
+  .side .nav-items .nav, .side .nav { flex: 0 0 auto !important; justify-content: flex-start !important; }
+}
