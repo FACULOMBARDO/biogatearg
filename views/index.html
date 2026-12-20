@@ -450,7 +450,7 @@
     </div>
     <div id="ibInfo" class="muted" style="font-size:12.5px;margin-top:8px"></div>
   </div>
-  <div class="ib-wrap">
+  <div class="ib-wrap" id="ibWrap">
     <div id="ibList" class="ib-list"></div>
     <div id="ibThread" class="card ib-thread"><div class="muted" style="padding:30px;text-align:center">Elegí una conversación.</div></div>
   </div>
@@ -5433,6 +5433,8 @@ function ibRender() {
 }
 async function ibOpen(key, refresh) {
   ibCur = key; ibRender();
+  $('ibWrap').classList.add('thread-open');
+  if (matchMedia('(max-width: 800px)').matches) $('ibWrap').scrollIntoView({ block: 'start' });
   $('ibThread').innerHTML = '<div class="muted" style="padding:20px">Cargando…</div>';
   const d = await (await fetch(`/api/inbox/conv?key=${encodeURIComponent(key)}${refresh ? '&refresh=1' : ''}`)).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
   if (!d.ok) { $('ibThread').innerHTML = `<div class="err-t" style="padding:20px">${esc(d.error)}</div>`; return; }
@@ -5441,7 +5443,7 @@ async function ibOpen(key, refresh) {
 }
 function ibThread() {
   const c = ibConv, o = c.order || {};
-  $('ibThread').innerHTML = `<div class="ib-head"><div><b>${esc(o.buyer_name || o.buyer || 'Comprador')}</b>${o.buyer && o.buyer_name ? ` <span class="muted">(${esc(o.buyer)})</span>` : ''}<div class="muted" style="font-size:12.5px">${esc(c.account)} · ${o.title ? esc(o.title) + (o.qty > 1 ? ' x' + o.qty : '') + ' · ' : ''}${o.total ? money(o.total) + ' · ' : ''}Venta <a class="lnk" href="https://www.mercadolibre.com.ar/ventas/${esc(o.order_id || c.pack_id)}/detalle" target="_blank" rel="noopener">${esc(o.order_id || c.pack_id)}</a></div></div><button class="btn small" id="ibRefresh" title="Actualizar">↻</button></div>
+  $('ibThread').innerHTML = `<div class="ib-head"><button class="btn small ib-back" id="ibBack" type="button">← Volver</button><div style="flex:1;min-width:0"><b>${esc(o.buyer_name || o.buyer || 'Comprador')}</b>${o.buyer && o.buyer_name ? ` <span class="muted">(${esc(o.buyer)})</span>` : ''}<div class="muted" style="font-size:12.5px">${esc(c.account)} · ${o.title ? esc(o.title) + (o.qty > 1 ? ' x' + o.qty : '') + ' · ' : ''}${o.total ? money(o.total) + ' · ' : ''}Venta <a class="lnk" href="https://www.mercadolibre.com.ar/ventas/${esc(o.order_id || c.pack_id)}/detalle" target="_blank" rel="noopener">${esc(o.order_id || c.pack_id)}</a></div></div><button class="btn small" id="ibRefresh" title="Actualizar">↻</button></div>
   <div class="ib-msgs" id="ibMsgs">${(c.messages || []).map(m => `<div class="ib-msg${m.mine ? ' me' : ''}"><div>${esc(m.text).replace(/\n/g, '<br>')}</div>${m.files.map(f => `<div style="font-size:12px;margin-top:4px">📎 ${esc(f.name)} <span class="muted">(miralo en Mercado Libre)</span></div>`).join('')}<div class="ib-t">${ibWhen(m.date)}${m.mine && m.read ? ' · leído' : ''}</div></div>`).join('') || '<div class="muted">Sin mensajes.</div>'}</div>
   ${c.blocked ? `<div class="err-t" style="padding:10px 14px;font-size:13px">Mercado Libre bloqueó esta conversación (${esc(c.blocked)}): no se puede responder desde acá.</div>` : `<div class="ib-reply"><textarea id="ibText" rows="3" maxlength="350" placeholder="Escribí tu respuesta…"></textarea><div class="row" style="justify-content:space-between;margin-top:6px;gap:8px"><span class="muted" id="ibLen" style="font-size:12px">0 / 350</span><span id="ibMsg" style="font-size:12.5px;flex:1;text-align:right"></span><button class="btn primary" id="ibSend">Enviar</button></div></div>`}`;
   const box = $('ibMsgs'); box.scrollTop = box.scrollHeight;
@@ -5449,6 +5451,7 @@ function ibThread() {
 }
 $('ibThread').addEventListener('click', async (e) => {
   if (e.target.id === 'ibRefresh') { ibOpen(ibCur, true); return; }
+  if (e.target.id === 'ibBack') { $('ibWrap').classList.remove('thread-open'); ibCur = null; ibRender(); return; }
   if (e.target.id === 'ibSend') {
     const text = $('ibText').value.trim(); if (!text) return;
     e.target.disabled = true; $('ibMsg').textContent = 'Enviando…';

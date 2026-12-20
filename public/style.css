@@ -705,3 +705,16 @@ input[type=time], input[type=url] { font: inherit; padding: 9px 11px; border: 1p
   .side.open .nav-group:not([hidden]) { display: flex; }
   .side .nav-items .nav, .side .nav { flex: 0 0 auto !important; justify-content: flex-start !important; }
 }
+.ib-wrap > * { min-width: 0; }
+.ib-back { display: none; }
+@media (max-width: 800px) {
+  .ib-wrap.thread-open .ib-list { display: none; }
+  .ib-wrap:not(.thread-open) .ib-thread { display: none; }
+  .ib-back { display: inline-flex; flex: 0 0 auto; }
+  .ib-head { align-items: flex-start; }
+  .ib-thread { max-height: none; }
+  .ib-msgs { max-height: 55vh; }
+  .ib-reply { position: sticky; bottom: 0; background: var(--card); }
+  .ib-msg { max-width: 88%; }
+  #ibQ { max-width: none !important; min-width: 0; }
+}
