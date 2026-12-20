@@ -46,12 +46,16 @@ if (MISSING.length && !onVercel) { console.error(`Falta la variable de entorno $
 for (const k of ['BASE_URL', 'ADMIN_PASSWORD', 'ML_CLIENT_SECRET']) process.env[k] = process.env[k] || '';
 
 // Páginas del panel (se leen al arrancar; quedan fuera de /public para que no se vean sin entrar).
+// Versión del panel: cambia en cada actualización. Se pega al CSS (para que el celular no use uno viejo)
+// y la página la compara cada tanto para recargarse sola cuando hay una versión nueva.
+const APP_VERSION = (process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now())).slice(0, 12);
+const withVersion = (html) => html.replace(/href="\/style\.css"/g, `href="/style.css?v=${APP_VERSION}"`).replace('</head>', `<meta name="app-version" content="${APP_VERSION}">\n</head>`);
 const VIEWS = {
-  index: fs.readFileSync(path.join(__dirname, 'views', 'index.html'), 'utf8'),
-  scan: fs.readFileSync(path.join(__dirname, 'views', 'scan.html'), 'utf8'),
-  login: fs.readFileSync(path.join(__dirname, 'views', 'login.html'), 'utf8'),
+  index: withVersion(fs.readFileSync(path.join(__dirname, 'views', 'index.html'), 'utf8')),
+  scan: withVersion(fs.readFileSync(path.join(__dirname, 'views', 'scan.html'), 'utf8')),
+  login: withVersion(fs.readFileSync(path.join(__dirname, 'views', 'login.html'), 'utf8')),
 };
-const sendView = (res, name) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache'); res.send(VIEWS[name]); };
+const sendView = (res, name) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate'); res.send(VIEWS[name]); };
 
 const PORT = process.env.PORT || 3000;
 const SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update(process.env.ADMIN_PASSWORD + process.env.ML_CLIENT_SECRET).digest('hex');
@@ -237,6 +241,7 @@ app.get('/api/cron/questions', async (req, res) => {
 app.get('/manifest.webmanifest', (req, res) => { res.setHeader('Content-Type', 'application/manifest+json'); res.sendFile(path.join(__dirname, 'public', 'manifest.webmanifest')); });
 app.get(/^\/app-icon-(180|192|512)\.png$/, (req, res) => res.sendFile(path.join(__dirname, 'public', req.path.slice(1))));
 // Service worker de las notificaciones (tiene que estar en la raíz y sin login).
+app.get('/version', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json({ v: APP_VERSION }); });
 app.get('/sw.js', (req, res) => { res.setHeader('Content-Type', 'application/javascript'); res.setHeader('Cache-Control', 'no-cache'); res.setHeader('Service-Worker-Allowed', '/'); res.sendFile(path.join(__dirname, 'public', 'sw.js')); });
 
 // Notificaciones de Mercado Libre (sin login: las manda Mercado Libre). Hay que contestar rápido (200)

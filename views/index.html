@@ -3222,6 +3222,26 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+// ---------- Actualización automática ----------
+// Si se publicó una versión nueva del panel, se recarga sola al volver a la app (o muestra un aviso si estás escribiendo algo).
+(function autoUpdate() {
+  const mine = (document.querySelector('meta[name="app-version"]') || {}).content;
+  if (!mine) return;
+  const typing = () => [...document.querySelectorAll('textarea, input[type=text], input[type=search], input:not([type])')].some(el => el.value && el.offsetParent && !el.readOnly && el.id !== 'ibQ' && el.id !== 'qQ');
+  let shown = false;
+  const check = async (fromResume) => {
+    const d = await fetch('/version', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+    if (!d || !d.v || d.v === mine) return;
+    if (fromResume && !typing()) { location.reload(); return; }
+    if (shown) return; shown = true;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn primary'; b.textContent = '↻ Hay una versión nueva del panel: tocá para actualizar';
+    b.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+    b.onclick = () => location.reload(); document.body.appendChild(b);
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(true); });
+  setInterval(() => check(false), 3 * 60e3);
+})();
+
 // ---------- Menú lateral agrupado por categorías ----------
 const NAV_GROUPS = [
   { id: 'ventas', ic: '💰', label: 'Ventas', views: ['ventas', 'web', 'presupuestos', 'tuyo', 'resultado', 'ranking', 'embudo'] },
