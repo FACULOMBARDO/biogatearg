@@ -1518,7 +1518,7 @@
 <!-- Notificaciones push en esta compu -->
 <div class="modal-bg" id="pushModal">
   <div class="modal" style="max-width:480px">
-    <h3>🔔 Notificaciones en esta compu</h3>
+    <h3>🔔 Notificaciones en este aparato</h3>
     <div class="muted" style="font-size:13px;margin-bottom:10px">Te llegan al escritorio (abajo a la derecha en Windows) <b>aunque el panel esté cerrado</b>, mientras el navegador esté abierto o corriendo en segundo plano. Activalo en cada compu o celular donde las quieras.</div>
     <div id="pushState" style="margin-bottom:10px"></div>
     <label class="tk-chk"><input type="checkbox" id="pushQ" checked> 💬 Cuando entra una pregunta nueva</label>
@@ -5073,7 +5073,17 @@ $('pushOn').onclick = async () => {
   try {
     if (!pushReg) pushReg = await navigator.serviceWorker.register('/sw.js');
     if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') throw new Error('No diste permiso para las notificaciones (si dice "bloqueado", tocá el candado al lado de la dirección → Notificaciones → Permitir).');
-    if (!pushSub) { const k = await (await fetch('/api/push/key')).json(); pushSub = await pushReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushB64(k.key) }); }
+    if (!pushSub) {
+      const k = await (await fetch('/api/push/key')).json();
+      const opts = { userVisibleOnly: true, applicationServerKey: pushB64(k.key) };
+      // Si queda una suscripción vieja o el servicio falla una vez, se limpia y se reintenta solo
+      try { pushSub = await pushReg.pushManager.subscribe(opts); }
+      catch (e1) {
+        const old = await pushReg.pushManager.getSubscription().catch(() => null); if (old) await old.unsubscribe().catch(() => {});
+        await new Promise(r => setTimeout(r, 1500));
+        pushSub = await pushReg.pushManager.subscribe(opts);
+      }
+    }
     const d = await (await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: pushSub.toJSON(), label: pushLabel(), topics: { questions: $('pushQ').checked, refill: $('pushR').checked, messages: $('pushM').checked, stock: $('pushS').checked, sales: $('pushV').checked, claims: $('pushC').checked, health: $('pushC').checked, reviews: $('pushO').checked, daily: $('pushD').checked } }) })).json();
     if (!d.ok) throw new Error(d.error || 'No se pudo guardar.');
     $('pushMsg').innerHTML = '<span class="ok-t">✓ Listo. Tocá "Probar" para ver cómo llega.</span>';
@@ -5082,7 +5092,13 @@ $('pushOn').onclick = async () => {
   } catch (e) {
     let m = String(e.message || e);
     if (/permission denied|denied|NotAllowed/i.test(m)) m = 'El navegador no dejó activarlas. Revisá que las notificaciones estén permitidas para este panel (candado al lado de la dirección → Notificaciones → Permitir). En Brave además hay que activar "Usar servicios de Google para mensajería push" en la configuración.';
-    else if (/push service|AbortError/i.test(m)) m = 'El servicio de notificaciones del navegador no respondió. Probá de nuevo en un rato o con Chrome/Edge actualizado.';
+    else if (/push service|AbortError|InvalidState/i.test(m)) {
+      const ua = navigator.userAgent, android = /Android/i.test(ua);
+      const br = /SamsungBrowser/i.test(ua) ? 'Samsung Internet' : navigator.brave ? 'Brave' : /OPR|Opera/i.test(ua) ? 'Opera' : /Firefox/i.test(ua) ? 'Firefox' : /Edg/i.test(ua) ? 'Edge' : 'Chrome';
+      m = android
+        ? (br !== 'Chrome' ? `Este navegador (${br}) no pudo conectarse al servicio de notificaciones del celular. Abrí el panel en Google Chrome y activalas desde ahí.` : 'El celular no pudo conectarse al servicio de notificaciones de Google. Revisá: 1) Ajustes del celular → Apps → Chrome → Notificaciones: permitidas. 2) Que Chrome y "Servicios de Google Play" estén actualizados (Play Store). 3) Que no esté activo el ahorro de batería o datos para Chrome. Después probá de nuevo.')
+        : (br === 'Brave' ? 'Brave tiene apagado el servicio de notificaciones: andá a brave://settings/privacy, activá "Usar servicios de Google para mensajería push", reiniciá Brave y probá de nuevo.' : 'El servicio de notificaciones del navegador no respondió. Probá de nuevo en un rato o con Chrome/Edge actualizado.');
+    }
     $('pushMsg').innerHTML = `<span class="err-t">${esc(m)}</span>`;
   }
 };
