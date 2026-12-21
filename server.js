@@ -113,7 +113,7 @@ function getUser(req) {
     if (uid === 'owner') { if (v === (users.ownerVersion() || '1')) req._user = OWNER; return req._user; }
     const u = users.get(uid);
     if (!u || u.active === false || String(u.v || 1) !== v) return null;
-    req._user = { id: u.id, name: u.name, owner: false, perms: (u.perms || []).concat((u.perms || []).includes('preguntas') && !(u.perms || []).includes('mensajes') ? ['mensajes'] : [], (u.perms || []).some(k => k === 'stock' || k === 'publicaciones') && !(u.perms || []).includes('alertas') ? ['alertas'] : [], (u.perms || []).some(k => k === 'reclamos' || k === 'preguntas') && !(u.perms || []).includes('opiniones') ? ['opiniones'] : [], (u.perms || []).some(k => k === 'competencia' || k === 'publicar') && !(u.perms || []).includes('tendencias') ? ['tendencias'] : [], (u.perms || []).some(k => k === 'flex' || k === 'impresion') && !(u.perms || []).includes('envmanual') ? ['envmanual'] : []), task_person: u.task_person || '' };
+    req._user = { id: u.id, name: u.name, owner: false, perms: (u.perms || []).concat((u.perms || []).includes('preguntas') && !(u.perms || []).includes('mensajes') ? ['mensajes'] : [], (u.perms || []).some(k => k === 'stock' || k === 'publicaciones') && !(u.perms || []).includes('alertas') ? ['alertas'] : [], (u.perms || []).some(k => k === 'reclamos' || k === 'preguntas') && !(u.perms || []).includes('opiniones') ? ['opiniones'] : [], (u.perms || []).some(k => k === 'competencia' || k === 'publicar') && !(u.perms || []).includes('tendencias') ? ['tendencias'] : [], (u.perms || []).some(k => k === 'flex' || k === 'impresion') && !(u.perms || []).includes('envmanual') ? ['envmanual'] : [], (u.perms || []).includes('publicar') && !(u.perms || []).includes('copiar') ? ['copiar'] : []), task_person: u.task_person || '' };
   }
   return req._user;
 }
@@ -230,6 +230,7 @@ app.get('/api/cron/questions', async (req, res) => {
     if (old('last_inbox', 5 * 60e3)) { store.saveJobs({ last_inbox: new Date().toISOString() }); await Promise.race([require('./lib/inbox').syncAll().catch(() => {}), new Promise(r => setTimeout(r, 30e3))]); }
     if (old('last_claims', 10 * 60e3)) { store.saveJobs({ last_claims: new Date().toISOString() }); bg(require('./lib/claims').sync().then(() => store.flush()).catch(() => {})); }
     if (old('last_reviews', 30 * 60e3) && store.getListings().updated_at) { store.saveJobs({ last_reviews: new Date().toISOString() }); bg(require('./lib/reviews').tick().then(() => store.flush()).catch(() => {})); }
+    { const cj = store.getSettings().copy_job; if (cj && cj.running) await require('./lib/copy').tick().catch(() => {}); }
     { const p = require('./lib/daily').maybeSend(); if (p) await Promise.race([p.catch(() => {}), new Promise(r => setTimeout(r, 20e3))]); }
     if (old('last_stockalert', 15 * 60e3) && store.getListings().updated_at) { store.saveJobs({ last_stockalert: new Date().toISOString() }); bg(require('./lib/stockalert').tick().then(() => store.flush()).catch(() => {})); }
     await store.flush();
@@ -419,6 +420,14 @@ app.post('/api/plabel/history', (req, res) => {
   }
   store.saveSettings({ plabel_history: h.slice(0, 60) }); res.json({ ok: true, history: h.slice(0, 60) });
 });
+const copier = require('./lib/copy');
+const cpWrap = (fn) => async (req, res) => { try { res.json({ ok: true, ...(await fn(req)) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } };
+app.get('/api/copy/source', (req, res) => res.json({ ok: true, items: copier.source(String(req.query.from || ''), String(req.query.to || '').split(',').filter(Boolean)) }));
+app.post('/api/copy/start', cpWrap(req => copier.start(req.body || {}, req.user && (req.user.name || req.user.username))));
+app.post('/api/copy/tick', cpWrap(() => copier.tick()));
+app.get('/api/copy/status', (req, res) => res.json({ ok: true, ...copier.view() }));
+app.post('/api/copy/clear', cpWrap(() => copier.clear()));
+app.post('/api/copy/cancel', cpWrap(() => copier.cancel()));
 app.get('/api/manual-ships', (req, res) => res.json({ ok: true, items: deliveries.manualList() }));
 app.post('/api/manual-ships', (req, res) => { try { res.json({ ok: true, ship: deliveries.setManual(null, req.body || {}) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });
 app.put('/api/manual-ships/:id', (req, res) => { try { res.json({ ok: true, ship: deliveries.setManual(req.params.id, req.body || {}) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });

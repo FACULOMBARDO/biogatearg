@@ -65,6 +65,7 @@
   <a href="#webcat" class="nav" data-view="webcat"><span class="ic">🌐</span><span>Productos de la web</span></a>
   <a href="#publicar" class="nav" data-view="publicar"><span class="ic">📝</span><span>Publicar</span></a>
   <a href="#competencia" class="nav" data-view="competencia"><span class="ic">🔎</span><span>Competencia</span></a>
+  <a href="#copiar" class="nav" data-view="copiar"><span class="ic">📋</span><span>Copiar publicaciones</span></a>
   <a href="#tendencias" class="nav" data-view="tendencias"><span class="ic">📈</span><span>Tendencias</span></a>
   <a href="#embudo" class="nav" data-view="embudo"><span class="ic">📈</span><span>Embudo de ventas</span></a>
   <a href="#salud" class="nav" data-view="salud"><span class="ic">🛡️</span><span>Salud de cuentas</span><span class="nav-badge" id="hlBadge" hidden></span></a>
@@ -400,6 +401,27 @@
   </div>
 </section>
 
+<section id="viewCopy" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <h1 class="page-title">Copiar publicaciones <span class="muted" style="font-size:15px;font-weight:500">· de una cuenta tuya a otra, todas juntas</span></h1>
+  </div>
+  <div class="card" style="padding:12px 14px">
+    <div class="row" style="gap:14px;flex-wrap:wrap;align-items:flex-end">
+      <label class="fld" style="margin:0;min-width:200px"><span>Desde la cuenta</span><select id="cpFrom"></select></label>
+      <div><div class="muted" style="font-size:12.5px;margin-bottom:4px">Hacia la cuenta (podés elegir varias)</div><div id="cpTo" class="row" style="gap:6px;flex-wrap:wrap"></div></div>
+      <label class="fld" style="margin:0;width:170px"><span>Tipo de publicación</span><select id="cpType"><option value="">Igual que la original</option><option value="gold_special">Clásica</option><option value="gold_pro">Premium</option></select></label>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
+      <input type="search" id="cpQ" placeholder="Buscar título o SKU…" style="flex:1;max-width:280px">
+      <div class="seg" id="cpF"><button data-f="new" class="on">Las que faltan en destino</button><button data-f="all">Todas</button></div>
+      <label class="row" style="gap:6px;font-size:13px">Precio: <select id="cpPct"><option value="0">igual</option><option value="5">+5%</option><option value="10">+10%</option><option value="15">+15%</option><option value="-5">−5%</option><option value="-10">−10%</option></select></label>
+      <span id="cpInfo" class="muted" style="font-size:12.5px"></span>
+    </div>
+  </div>
+  <div id="cpJob"></div>
+  <div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table"><thead><tr><th><input type="checkbox" id="cpAll" title="Seleccionar todas"></th><th>Publicación</th><th style="text-align:right">Vendidos</th><th style="text-align:right">Precio nuevo</th><th style="text-align:right">Stock</th><th>En destino</th></tr></thead><tbody id="cpRows"></tbody></table></div></div>
+  <div class="row" style="justify-content:flex-end;margin-top:10px;gap:10px;position:sticky;bottom:10px"><span id="cpSelInfo" class="muted" style="font-size:13px"></span><button class="btn primary" id="cpGo" disabled>📋 Copiar</button></div>
+</section>
 <section id="viewManual" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
     <h1 class="page-title">Etiquetas de envío <span class="muted" style="font-size:15px;font-weight:500">· cargás los datos y te genera la etiqueta 10 × 15, sin presupuesto ni venta</span></h1>
@@ -3260,7 +3282,7 @@ document.addEventListener('click', async (e) => {
 const NAV_GROUPS = [
   { id: 'ventas', ic: '💰', label: 'Ventas', views: ['ventas', 'web', 'presupuestos', 'tuyo', 'resultado', 'ranking', 'embudo'] },
   { id: 'atencion', ic: '💬', label: 'Atención al cliente', views: ['preguntas', 'mensajes', 'reclamos', 'opiniones', 'recompras', 'horarios', 'estados'] },
-  { id: 'publi', ic: '🗂️', label: 'Publicaciones y precios', views: ['publicaciones', 'publicar', 'webcat', 'precios', 'calculadora', 'competencia', 'tendencias'] },
+  { id: 'publi', ic: '🗂️', label: 'Publicaciones y precios', views: ['publicaciones', 'publicar', 'copiar', 'webcat', 'precios', 'calculadora', 'competencia', 'tendencias'] },
   { id: 'stock', ic: '📦', label: 'Stock y envíos', views: ['stock', 'alertas', 'full', 'flex', 'envmanual', 'impresion', 'etiquetas'] },
   { id: 'cuentas', ic: '🛡️', label: 'Cuentas', views: ['salud'] },
   { id: 'equipo', ic: '👥', label: 'Equipo', views: ['tareas', 'manuales', 'sugerencias', 'actividad'] },
@@ -3753,13 +3775,13 @@ $('wcCatList').addEventListener('click', async (e) => {
 });
 
 function showView() {
-  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#mensajes': 'mensajes', '#alertas': 'alertas', '#envmanual': 'envmanual', '#opiniones': 'opiniones', '#tendencias': 'tendencias', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
+  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#mensajes': 'mensajes', '#alertas': 'alertas', '#envmanual': 'envmanual', '#copiar': 'copiar', '#opiniones': 'opiniones', '#tendencias': 'tendencias', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
   if (ME && !ME.perms.includes(v)) { const first = ME.perms.find(k => document.querySelector(`.side .nav[data-view="${k}"]`)); if (first && v !== first) { location.hash = '#' + (document.querySelector(`.side .nav[data-view="${first}"]`).getAttribute('href') || '').replace('#', ''); return; } }
   $('viewQuotes').hidden = v !== 'presupuestos';
   $('viewStatus').hidden = v !== 'estados';
   $('viewExpenses').hidden = v !== 'gastos'; $('viewFull').hidden = v !== 'full';
   $('viewResults').hidden = v !== 'resultado'; $('viewStock').hidden = v !== 'stock'; $('viewSuggest').hidden = v !== 'sugerencias'; $('viewWeb').hidden = v !== 'web'; $('viewHours').hidden = v !== 'horarios'; $('viewManuals').hidden = v !== 'manuales'; $('viewCalc').hidden = v !== 'calculadora'; $('viewPLabel').hidden = v !== 'etiquetas'; $('viewShipLabels').hidden = v !== 'impresion'; $('viewClaims').hidden = v !== 'reclamos'; $('viewListings').hidden = v !== 'publicaciones'; $('viewPublish').hidden = v !== 'publicar'; $('viewWebcat').hidden = v !== 'webcat'; $('viewComp').hidden = v !== 'competencia'; $('viewFunnel').hidden = v !== 'embudo'; $('viewHealth').hidden = v !== 'salud'; $('viewPayroll').hidden = v !== 'sueldos'; $('viewUsers').hidden = v !== 'usuarios'; $('viewActivity').hidden = v !== 'actividad'; $('viewTuyo').hidden = v !== 'tuyo';
-  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes'; $('viewStockAlerts').hidden = v !== 'alertas'; $('viewManual').hidden = v !== 'envmanual'; $('viewReviews').hidden = v !== 'opiniones'; $('viewTrends').hidden = v !== 'tendencias';
+  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes'; $('viewStockAlerts').hidden = v !== 'alertas'; $('viewManual').hidden = v !== 'envmanual'; $('viewCopy').hidden = v !== 'copiar'; $('viewReviews').hidden = v !== 'opiniones'; $('viewTrends').hidden = v !== 'tendencias';
   $('viewRanking').hidden = v !== 'ranking'; $('viewPrices').hidden = v !== 'precios';
   document.querySelectorAll('.side .nav').forEach(a => a.classList.toggle('active', a.dataset.view === v));
   navOpenActive(v);
@@ -3787,6 +3809,7 @@ function showView() {
   if (v === 'mensajes') loadInbox();
   if (v === 'alertas') loadStockAlerts();
   if (v === 'envmanual') loadManual();
+  if (v === 'copiar') loadCopy();
   if (v === 'opiniones') loadReviews();
   if (v === 'tendencias') loadTrends();
   if (v === 'embudo') loadFunnel();
@@ -4468,6 +4491,84 @@ async function lbAllVisible() {
   doc.save(`Etiquetas - ${$('fxLabel').textContent.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w .,-]+/g, ' ').replace(/\s+/g, ' ').trim()}.pdf`);
 }
 const withZoneLocal = (s) => s;
+
+// ---------- Copiar publicaciones entre cuentas ----------
+let cpAccs = null, cpItems = [], cpSel = new Set(), cpEdit = {}, cpF = 'new', cpTimer = null;
+async function loadCopy() {
+  if (!cpAccs) {
+    cpAccs = await (await fetch('/api/accounts')).json().catch(() => []);
+    $('cpFrom').innerHTML = cpAccs.map(a => `<option value="${esc(a.user_id)}">${esc(a.nickname)}</option>`).join('');
+    cpRenderTo();
+  }
+  await cpStatus();
+  cpLoadItems();
+}
+function cpRenderTo() {
+  const from = $('cpFrom').value, cur = new Set([...$('cpTo').querySelectorAll('input:checked')].map(i => i.value));
+  $('cpTo').innerHTML = cpAccs.filter(a => String(a.user_id) !== from).map(a => `<label class="un-chip" style="cursor:pointer"><input type="checkbox" value="${esc(a.user_id)}"${cur.has(String(a.user_id)) ? ' checked' : ''} style="margin-right:4px">${esc(a.nickname)}</label>`).join('');
+}
+const cpTo = () => [...$('cpTo').querySelectorAll('input:checked')].map(i => i.value);
+async function cpLoadItems() {
+  const to = cpTo();
+  $('cpRows').innerHTML = '<tr><td colspan="6" class="muted" style="padding:20px">Cargando publicaciones…</td></tr>';
+  const d = await (await fetch(`/api/copy/source?from=${encodeURIComponent($('cpFrom').value)}&to=${encodeURIComponent(to.join(','))}`)).json().catch(() => ({ ok: false }));
+  cpItems = d.ok ? d.items : []; cpSel = new Set([...cpSel].filter(id => cpItems.some(x => x.id === id))); cpRender();
+}
+const cpNewPrice = (x) => cpEdit[x.id] && cpEdit[x.id].price !== undefined && cpEdit[x.id].price !== '' ? Number(cpEdit[x.id].price) : Math.round(x.price * (1 + Number($('cpPct').value) / 100));
+const cpNewStock = (x) => cpEdit[x.id] && cpEdit[x.id].stock !== undefined && cpEdit[x.id].stock !== '' ? Number(cpEdit[x.id].stock) : (x.full ? 1 : Math.max(1, x.stock || 0));
+function cpVisible() {
+  const q = $('cpQ').value.trim().toLowerCase(), to = cpTo();
+  return cpItems.filter(x => (!q || (x.title + ' ' + x.sku).toLowerCase().includes(q)) && (cpF === 'all' || !to.length || x.exists.length < to.length));
+}
+function cpRender() {
+  const to = cpTo(), list = cpVisible(), names = Object.fromEntries((cpAccs || []).map(a => [String(a.user_id), a.nickname]));
+  $('cpInfo').textContent = `${cpItems.length} publicaciones activas o pausadas en la cuenta de origen`;
+  $('cpRows').innerHTML = list.map(x => `<tr><td><input type="checkbox" data-cpsel="${esc(x.id)}"${cpSel.has(x.id) ? ' checked' : ''}></td>
+    <td style="max-width:420px"><div class="ls-pub">${x.thumb ? `<img src="${esc(x.thumb)}" alt="" loading="lazy">` : '<div class="ls-noimg">📦</div>'}<div style="min-width:0"><a class="lnk" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a><div class="muted" style="font-size:12px">${[x.sku ? 'SKU ' + esc(x.sku) : '', x.full ? '⚡ Full' : '', x.catalog ? 'Catálogo' : '', x.variations ? x.variations + ' variantes' : '', x.status === 'paused' ? 'Pausada' : ''].filter(Boolean).join(' · ')}</div></div></div></td>
+    <td style="text-align:right">${x.sold}</td>
+    <td style="text-align:right"><input type="number" min="1" data-cpprice="${esc(x.id)}" value="${cpNewPrice(x)}" style="width:110px;text-align:right"><div class="muted" style="font-size:11px">original ${money(x.price)}</div></td>
+    <td style="text-align:right"><input type="number" min="0" data-cpstock="${esc(x.id)}" value="${cpNewStock(x)}" style="width:70px;text-align:right">${x.full ? '<div class="muted" style="font-size:11px">era Full</div>' : ''}</td>
+    <td style="font-size:12.5px">${!to.length ? '<span class="muted">elegí destino</span>' : x.exists.length ? `<span style="color:#d97706">Ya está en ${esc(x.exists.map(t => names[t] || t).join(', '))}</span>` : '<span class="muted">No está</span>'}</td></tr>`).join('')
+    || `<tr><td colspan="6" class="muted" style="padding:20px;text-align:center">${cpItems.length ? (cpF === 'new' ? 'Todas estas publicaciones ya están en las cuentas de destino. Tocá "Todas" para verlas igual.' : 'No hay publicaciones con esa búsqueda.') : 'Esta cuenta no tiene publicaciones activas o pausadas (o todavía no se cargaron en Mis publicaciones).'}</td></tr>`;
+  $('cpAll').checked = list.length > 0 && list.every(x => cpSel.has(x.id));
+  const n = cpSel.size, m = to.length;
+  $('cpSelInfo').textContent = n && m ? `${n} publicaciones × ${m} ${m === 1 ? 'cuenta' : 'cuentas'} = ${n * m} copias` : '';
+  $('cpGo').disabled = !n || !m; $('cpGo').textContent = `📋 Copiar ${n || ''} ${n === 1 ? 'publicación' : 'publicaciones'}`;
+}
+$('cpFrom').onchange = () => { cpSel.clear(); cpEdit = {}; cpRenderTo(); cpLoadItems(); };
+$('cpTo').onchange = () => cpLoadItems();
+$('cpQ').oninput = cpRender; $('cpPct').onchange = () => { for (const k in cpEdit) delete cpEdit[k].price; cpRender(); };
+$('cpF').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; cpF = b.dataset.f; $('cpF').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cpRender(); };
+$('cpAll').onchange = () => { for (const x of cpVisible()) $('cpAll').checked ? cpSel.add(x.id) : cpSel.delete(x.id); cpRender(); };
+$('cpRows').addEventListener('change', (e) => {
+  const c = e.target.closest('[data-cpsel]'); if (c) { c.checked ? cpSel.add(c.dataset.cpsel) : cpSel.delete(c.dataset.cpsel); cpRender(); return; }
+  const p = e.target.closest('[data-cpprice]'); if (p) { (cpEdit[p.dataset.cpprice] = cpEdit[p.dataset.cpprice] || {}).price = p.value; return; }
+  const st = e.target.closest('[data-cpstock]'); if (st) { (cpEdit[st.dataset.cpstock] = cpEdit[st.dataset.cpstock] || {}).stock = st.value; }
+});
+$('cpGo').onclick = async () => {
+  const to = cpTo(), items = cpItems.filter(x => cpSel.has(x.id)).map(x => ({ id: x.id, title: x.title, price: cpNewPrice(x), stock: cpNewStock(x) }));
+  const names = cpAccs.filter(a => to.includes(String(a.user_id))).map(a => a.nickname).join(', ');
+  const dup = cpItems.filter(x => cpSel.has(x.id) && x.exists.length).length;
+  if (!confirm(`Se van a publicar ${items.length * to.length} publicaciones nuevas en ${names}.${dup ? `\n\nOjo: ${dup} ya existen en alguna cuenta de destino y quedarían repetidas.` : ''}\n\n¿Seguimos?`)) return;
+  const r = await lsPost('/api/copy/start', { from: $('cpFrom').value, to, items, listing_type: $('cpType').value });
+  if (!r.ok) { alert(r.error); return; }
+  cpSel.clear(); cpRenderJob(r.job); cpRun();
+};
+async function cpStatus() { const d = await (await fetch('/api/copy/status')).json().catch(() => null); if (d) { cpRenderJob(d.job); if (d.job && d.job.running) cpRun(); } }
+function cpRun() { clearTimeout(cpTimer); cpTimer = setTimeout(async () => { const d = await lsPost('/api/copy/tick'); if (d.ok) cpRenderJob(d.job); if (d.ok && d.job && d.job.running && !$('viewCopy').hidden) cpRun(); else if (d.ok && d.job && !d.job.running) cpLoadItems(); }, 600); }
+function cpRenderJob(job) {
+  if (!job) { $('cpJob').innerHTML = ''; return; }
+  const tot = job.tasks.length, pct = tot ? Math.round(job.done / tot * 100) : 0;
+  const errs = job.tasks.filter(t => t.state === 'error'), oks = job.tasks.filter(t => t.state === 'ok');
+  $('cpJob').innerHTML = `<div class="card" style="padding:12px 14px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${job.running ? '↻ Copiando' : '✓ Copia terminada'} desde ${esc(job.from_name)}: ${job.done} de ${tot}</b>
+    <div class="row" style="gap:6px">${job.running ? '<button class="btn small" id="cpCancel">Cancelar lo que falta</button>' : '<button class="btn small" id="cpClear">Cerrar</button>'}</div></div>
+    <div style="height:8px;background:var(--card-2);border-radius:6px;margin:8px 0;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--brand)"></div></div>
+    <div style="font-size:13px"><span style="color:var(--ok)">${job.ok} publicadas</span>${job.failed ? ` · <span class="err-t">${job.failed} con error</span>` : ''}${job.running ? ' · no cierres esta pantalla hasta que termine (si la cerrás, sigue de a poco sola)' : ''}</div>
+    ${oks.length ? `<details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px">Ver publicadas</summary><div style="font-size:12.5px;margin-top:4px">${oks.map(t => `✓ ${esc(t.to_name)}: <a class="lnk" href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.title || t.new_id)}</a>`).join('<br>')}</div></details>` : ''}
+    ${errs.length ? `<details open style="margin-top:6px"><summary style="cursor:pointer;font-size:13px">Ver errores</summary><div style="font-size:12.5px;margin-top:4px">${errs.map(t => `✗ ${esc(t.to_name)} · ${esc(t.title || t.id)}: <span class="err-t">${esc(t.error)}</span>`).join('<br>')}</div></details>` : ''}</div>`;
+  if ($('cpCancel')) $('cpCancel').onclick = async () => { const d = await lsPost('/api/copy/cancel'); if (d.ok) cpRenderJob(d.job); };
+  if ($('cpClear')) $('cpClear').onclick = async () => { const d = await lsPost('/api/copy/clear'); if (d.ok) cpRenderJob(d.job); };
+}
 
 // ---------- Etiquetas de envío manuales ----------
 let emItems = [], emSel = new Set();
