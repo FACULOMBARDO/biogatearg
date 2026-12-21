@@ -59,6 +59,7 @@
   <a href="#sugerencias" class="nav" data-view="sugerencias"><span class="ic">💡</span><span>Sugerencias</span></a>
   <a href="#web" class="nav" data-view="web"><span class="ic">🌐</span><span>Ventas web</span></a>
   <a href="#reclamos" class="nav" data-view="reclamos"><span class="ic">⚠️</span><span>Reclamos</span><span class="nav-badge" id="clBadge" hidden></span></a>
+  <a href="#envmanual" class="nav" data-view="envmanual"><span class="ic">🏷️</span><span>Etiquetas de envío</span></a>
   <a href="#impresion" class="nav" data-view="impresion"><span class="ic">🖨️</span><span>Impresión de etiquetas</span></a>
   <a href="#publicaciones" class="nav" data-view="publicaciones"><span class="ic">🗂️</span><span>Mis publicaciones</span></a>
   <a href="#webcat" class="nav" data-view="webcat"><span class="ic">🌐</span><span>Productos de la web</span></a>
@@ -399,6 +400,14 @@
   </div>
 </section>
 
+<section id="viewManual" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <h1 class="page-title">Etiquetas de envío <span class="muted" style="font-size:15px;font-weight:500">· cargás los datos y te genera la etiqueta 10 × 15, sin presupuesto ni venta</span></h1>
+    <div class="row" style="gap:6px"><button class="btn primary" id="emNew">＋ Nueva etiqueta</button><button class="btn" id="emPdf" disabled>⬇ Descargar seleccionadas (PDF)</button></div>
+  </div>
+  <div class="card" style="padding:10px 14px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="search" id="emQ" placeholder="Buscar nombre, dirección o localidad…" style="flex:1;max-width:320px"><label class="tk-chk" style="margin:0"><input type="checkbox" id="emAllChk"> Seleccionar todas</label><span id="emInfo" class="muted" style="font-size:12.5px"></span></div></div>
+  <div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table"><thead><tr><th></th><th>Nº</th><th>Fecha</th><th>Destinatario</th><th>Dirección</th><th>Zona</th><th>Envíos Flex</th><th></th></tr></thead><tbody id="emRows"></tbody></table></div></div>
+</section>
 <section id="viewReviews" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
     <h1 class="page-title">Opiniones <span class="muted" style="font-size:15px;font-weight:500">· lo que opinan los compradores de tus publicaciones</span></h1>
@@ -1489,6 +1498,11 @@
         <label class="fld"><span>Dirección (calle y altura, piso, depto)</span><input type="text" id="lbAddr" maxlength="160"></label>
         <div class="row" style="gap:8px;flex-wrap:nowrap"><label class="fld" style="flex:1"><span>Localidad</span><input type="text" id="lbCity" maxlength="80"></label><label class="fld" style="width:90px"><span>CP</span><input type="text" id="lbZip" maxlength="12"></label></div>
         <label class="fld"><span>Aclaraciones / nota del pedido</span><input type="text" id="lbNote" maxlength="200" placeholder="Ej.: llamar al llegar, barrio cerrado, lote 143"></label>
+        <div id="lbManualOpts" hidden>
+          <div class="row" style="gap:8px;flex-wrap:nowrap"><label class="fld" style="flex:1"><span>Provincia</span><input type="text" id="lbState" maxlength="60" placeholder="Ej.: Buenos Aires"></label><label class="fld" style="width:150px"><span>Fecha</span><input type="date" id="lbDate"></label></div>
+          <label class="fld"><span>Qué lleva (opcional, no sale en la etiqueta)</span><input type="text" id="lbItems" maxlength="200" placeholder="Ej.: 2 magnesio, 1 omega"></label>
+          <label class="tk-chk" style="margin:4px 0 8px"><input type="checkbox" id="lbFlex" checked> <span>Sumarlo a <b>Envíos Flex</b> (para la moto, con zona y costo)</span></label>
+        </div>
         <label class="fld"><span>Teléfono del local (pie de la etiqueta)</span><input type="text" id="lbShop" maxlength="40"></label>
       </div>
       <div class="lb-prev-wrap"><div class="lb-prev" id="lbPrev"></div><div class="muted" style="font-size:12px;text-align:center;margin-top:6px">Vista previa · se imprime en blanco y negro</div></div>
@@ -3247,7 +3261,7 @@ const NAV_GROUPS = [
   { id: 'ventas', ic: '💰', label: 'Ventas', views: ['ventas', 'web', 'presupuestos', 'tuyo', 'resultado', 'ranking', 'embudo'] },
   { id: 'atencion', ic: '💬', label: 'Atención al cliente', views: ['preguntas', 'mensajes', 'reclamos', 'opiniones', 'recompras', 'horarios', 'estados'] },
   { id: 'publi', ic: '🗂️', label: 'Publicaciones y precios', views: ['publicaciones', 'publicar', 'webcat', 'precios', 'calculadora', 'competencia', 'tendencias'] },
-  { id: 'stock', ic: '📦', label: 'Stock y envíos', views: ['stock', 'alertas', 'full', 'flex', 'impresion', 'etiquetas'] },
+  { id: 'stock', ic: '📦', label: 'Stock y envíos', views: ['stock', 'alertas', 'full', 'flex', 'envmanual', 'impresion', 'etiquetas'] },
   { id: 'cuentas', ic: '🛡️', label: 'Cuentas', views: ['salud'] },
   { id: 'equipo', ic: '👥', label: 'Equipo', views: ['tareas', 'manuales', 'sugerencias', 'actividad'] },
   { id: 'admin', ic: '🏪', label: 'Administración', views: ['gastos', 'sueldos', 'usuarios'] },
@@ -3739,13 +3753,13 @@ $('wcCatList').addEventListener('click', async (e) => {
 });
 
 function showView() {
-  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#mensajes': 'mensajes', '#alertas': 'alertas', '#opiniones': 'opiniones', '#tendencias': 'tendencias', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
+  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#mensajes': 'mensajes', '#alertas': 'alertas', '#envmanual': 'envmanual', '#opiniones': 'opiniones', '#tendencias': 'tendencias', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
   if (ME && !ME.perms.includes(v)) { const first = ME.perms.find(k => document.querySelector(`.side .nav[data-view="${k}"]`)); if (first && v !== first) { location.hash = '#' + (document.querySelector(`.side .nav[data-view="${first}"]`).getAttribute('href') || '').replace('#', ''); return; } }
   $('viewQuotes').hidden = v !== 'presupuestos';
   $('viewStatus').hidden = v !== 'estados';
   $('viewExpenses').hidden = v !== 'gastos'; $('viewFull').hidden = v !== 'full';
   $('viewResults').hidden = v !== 'resultado'; $('viewStock').hidden = v !== 'stock'; $('viewSuggest').hidden = v !== 'sugerencias'; $('viewWeb').hidden = v !== 'web'; $('viewHours').hidden = v !== 'horarios'; $('viewManuals').hidden = v !== 'manuales'; $('viewCalc').hidden = v !== 'calculadora'; $('viewPLabel').hidden = v !== 'etiquetas'; $('viewShipLabels').hidden = v !== 'impresion'; $('viewClaims').hidden = v !== 'reclamos'; $('viewListings').hidden = v !== 'publicaciones'; $('viewPublish').hidden = v !== 'publicar'; $('viewWebcat').hidden = v !== 'webcat'; $('viewComp').hidden = v !== 'competencia'; $('viewFunnel').hidden = v !== 'embudo'; $('viewHealth').hidden = v !== 'salud'; $('viewPayroll').hidden = v !== 'sueldos'; $('viewUsers').hidden = v !== 'usuarios'; $('viewActivity').hidden = v !== 'actividad'; $('viewTuyo').hidden = v !== 'tuyo';
-  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes'; $('viewStockAlerts').hidden = v !== 'alertas'; $('viewReviews').hidden = v !== 'opiniones'; $('viewTrends').hidden = v !== 'tendencias';
+  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes'; $('viewStockAlerts').hidden = v !== 'alertas'; $('viewManual').hidden = v !== 'envmanual'; $('viewReviews').hidden = v !== 'opiniones'; $('viewTrends').hidden = v !== 'tendencias';
   $('viewRanking').hidden = v !== 'ranking'; $('viewPrices').hidden = v !== 'precios';
   document.querySelectorAll('.side .nav').forEach(a => a.classList.toggle('active', a.dataset.view === v));
   navOpenActive(v);
@@ -3772,6 +3786,7 @@ function showView() {
   if (v === 'competencia') loadComp();
   if (v === 'mensajes') loadInbox();
   if (v === 'alertas') loadStockAlerts();
+  if (v === 'envmanual') loadManual();
   if (v === 'opiniones') loadReviews();
   if (v === 'tendencias') loadTrends();
   if (v === 'embudo') loadFunnel();
@@ -4334,10 +4349,20 @@ async function lbOpenById(id) {
   const all = await (await fetch('/api/scans')).json();
   const d = all.find(x => x.shipment_id === id);
   if (!d) { alert('Primero marcá el envío (🛵 + Envío) y cargá la dirección.'); return; }
+  if (d.source === 'manual') { const it = (emItems || []).find(x => x.shipment_id === id); if (it) { lbOpenManual(it); return; } }
+  $('lbManualOpts').hidden = true;
   lbCur = d; const v = lbData(d);
   $('lbName').value = v.name; $('lbPhone').value = v.phone; $('lbAddr').value = v.address; $('lbCity').value = v.city; $('lbZip').value = v.zip; $('lbNote').value = v.note;
   $('lbShop').value = await lbShop(); $('lbMsg').textContent = '';
   lbPreview(); $('lbModal').classList.add('show');
+}
+async function lbOpenManual(it) {
+  lbCur = it ? { ...it } : { ref_kind: 'manual', ref_id: '', order_id: 'Envío nuevo', label_date: new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10) };
+  const v = lbData(lbCur);
+  $('lbName').value = v.name; $('lbPhone').value = v.phone; $('lbAddr').value = v.address; $('lbCity').value = v.city; $('lbZip').value = v.zip; $('lbNote').value = v.note;
+  $('lbState').value = lbCur.state || ''; $('lbDate').value = lbCur.label_date || ''; $('lbItems').value = lbCur.items || ''; $('lbFlex').checked = it ? it.flex !== false : true;
+  $('lbManualOpts').hidden = false; $('lbShop').value = await lbShop(); $('lbMsg').textContent = '';
+  lbPreview(); $('lbModal').classList.add('show'); $('lbName').focus();
 }
 const lbForm = () => ({ ...lbData(lbCur), name: $('lbName').value.trim(), phone: $('lbPhone').value.trim(), address: $('lbAddr').value.trim(), city: $('lbCity').value.trim(), zip: $('lbZip').value.trim(), note: $('lbNote').value.trim() });
 function lbPreview() {
@@ -4359,6 +4384,15 @@ $('lbAll').onclick = lbAllVisible;
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-label]'); if (!b) return; e.preventDefault(); lbOpenById(b.dataset.label); });
 async function lbSave() {
   const v = lbForm();
+  if (lbCur.ref_kind === 'manual') {
+    const body = { name: v.name, phone: v.phone, address: v.address, city: v.city, zip: v.zip, note: v.note, state: $('lbState').value.trim(), date: $('lbDate').value, items: $('lbItems').value.trim(), flex: $('lbFlex').checked };
+    const r = await fetch(lbCur.ref_id ? `/api/manual-ships/${lbCur.ref_id}` : '/api/manual-ships', { method: lbCur.ref_id ? 'PUT' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if ($('lbShop').value.trim() !== lbShopPhone) { lbShopPhone = $('lbShop').value.trim(); fetch('/api/label/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: lbShopPhone }) }); }
+    if (d.ok) { lbCur.ref_id = d.ship.id; lbCur.order_id = `Envío Nº ${d.ship.number}`; lbCur.label_date = d.ship.date; lbPreview(); if (!$('viewManual').hidden) loadManual(); }
+    $('lbMsg').innerHTML = d.ok ? '<span style="color:var(--ok)">✓ Guardado.</span>' : `<span class="err-t">${esc(d.error || 'No se pudo guardar.')}</span>`;
+    return d.ok;
+  }
   const url = lbCur.ref_kind === 'quote' ? `/api/quotes/${lbCur.ref_id}/ship` : `/api/woo/orders/${lbCur.ref_id}/ship`;
   const r = await fetch(url, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: v.name, phone: v.phone, address: v.address, city: v.city, zip: v.zip, note: v.note }) });
   const d = await r.json().catch(() => ({}));
@@ -4368,7 +4402,7 @@ async function lbSave() {
 }
 $('lbSave').onclick = lbSave;
 $('lbDl').onclick = async () => {
-  await lbSave();
+  if (!(await lbSave()) && lbCur.ref_kind === 'manual') return;
   const v = lbForm();
   const doc = await lbPdf([v], $('lbShop').value.trim());
   doc.save(`Etiqueta - ${(v.name || 'envio').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w .,-]+/g, '').trim()}.pdf`);
@@ -4428,12 +4462,51 @@ async function lbPdf(list, shopPhone) {
 }
 // Todas las etiquetas de los envíos (recibos y web) que se ven en Envíos Flex.
 async function lbAllVisible() {
-  const list = scans.filter(s => (s.source === 'presupuesto' || s.source === 'web') && visible.includes(s.shipment_id)).map(s => lbData(withZoneLocal(s)));
+  const list = scans.filter(s => (s.source === 'presupuesto' || s.source === 'web' || s.source === 'manual') && visible.includes(s.shipment_id)).map(s => lbData(withZoneLocal(s)));
   if (!list.length) { alert('No hay envíos de recibos o de la web en este período.'); return; }
   const doc = await lbPdf(list, await lbShop());
   doc.save(`Etiquetas - ${$('fxLabel').textContent.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w .,-]+/g, ' ').replace(/\s+/g, ' ').trim()}.pdf`);
 }
 const withZoneLocal = (s) => s;
+
+// ---------- Etiquetas de envío manuales ----------
+let emItems = [], emSel = new Set();
+const EM_ZN = { CAPITAL: 'Capital', GBA1: 'GBA 1', GBA2: 'GBA 2', GBA3: 'GBA 3' };
+async function loadManual() {
+  const d = await (await fetch('/api/manual-ships')).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
+  if (!d.ok) { $('emRows').innerHTML = `<tr><td colspan="8" class="err-t" style="padding:16px">${esc(d.error)}</td></tr>`; return; }
+  emItems = d.items; for (const k of [...emSel]) if (!emItems.some(x => x.ref_id === k)) emSel.delete(k);
+  emRender();
+}
+function emRender() {
+  const q = $('emQ').value.trim().toLowerCase();
+  const list = emItems.filter(x => !q || [x.first_name, x.address, x.city, x.phone, x.order_id].join(' ').toLowerCase().includes(q));
+  $('emRows').innerHTML = list.map(x => `<tr><td><input type="checkbox" data-emsel="${esc(x.ref_id)}"${emSel.has(x.ref_id) ? ' checked' : ''}></td><td>${esc(String(x.order_id).replace('Envío Nº ', ''))}</td><td style="white-space:nowrap">${x.label_date ? x.label_date.split('-').reverse().join('/') : ''}</td>
+    <td><b>${esc(x.first_name)}</b>${x.phone ? `<div class="muted" style="font-size:12px">${esc(x.phone)}</div>` : ''}</td><td style="max-width:280px">${esc(x.address || '')}<div class="muted" style="font-size:12px">${esc([x.city, x.state, x.zip ? 'CP ' + x.zip : ''].filter(Boolean).join(' · '))}</div>${x.comment ? `<div class="muted" style="font-size:12px">📝 ${esc(x.comment)}</div>` : ''}</td>
+    <td>${x.zone ? `${EM_ZN[x.zone]}${x.cost != null ? `<div class="muted" style="font-size:12px">${money(x.cost)}</div>` : ''}` : '<span class="muted">—</span>'}</td><td>${x.flex ? '✓' : '<span class="muted">no</span>'}</td>
+    <td style="white-space:nowrap"><button class="btn small" data-emlabel="${esc(x.ref_id)}" title="Ver, editar y descargar la etiqueta">🏷️ Etiqueta</button> <button class="btn small" data-emdel="${esc(x.ref_id)}" title="Borrar">🗑</button></td></tr>`).join('')
+    || `<tr><td colspan="8" class="muted" style="padding:24px;text-align:center">${emItems.length ? 'No hay envíos con esa búsqueda.' : 'Todavía no cargaste ninguno. Tocá <b>＋ Nueva etiqueta</b>.'}</td></tr>`;
+  $('emPdf').disabled = !emSel.size; $('emPdf').textContent = `⬇ Descargar seleccionadas (PDF)${emSel.size ? ' · ' + emSel.size : ''}`;
+  $('emInfo').textContent = `${emItems.length} envíos cargados`;
+  $('emAllChk').checked = list.length > 0 && list.every(x => emSel.has(x.ref_id));
+}
+$('emNew').onclick = () => lbOpenManual(null);
+$('emQ').oninput = emRender;
+$('emAllChk').onchange = () => { const q = $('emQ').value.trim().toLowerCase(); for (const x of emItems.filter(x => !q || [x.first_name, x.address, x.city, x.phone, x.order_id].join(' ').toLowerCase().includes(q))) $('emAllChk').checked ? emSel.add(x.ref_id) : emSel.delete(x.ref_id); emRender(); };
+$('emRows').addEventListener('change', (e) => { const c = e.target.closest('[data-emsel]'); if (!c) return; c.checked ? emSel.add(c.dataset.emsel) : emSel.delete(c.dataset.emsel); emRender(); });
+$('emRows').addEventListener('click', async (e) => {
+  const l = e.target.closest('[data-emlabel]'); if (l) { lbOpenManual(emItems.find(x => x.ref_id === l.dataset.emlabel)); return; }
+  const d = e.target.closest('[data-emdel]'); if (!d) return;
+  const it = emItems.find(x => x.ref_id === d.dataset.emdel);
+  if (!confirm(`¿Borrar el envío de ${it ? it.first_name : 'este destinatario'}? También sale de Envíos Flex.`)) return;
+  await fetch('/api/manual-ships/' + d.dataset.emdel, { method: 'DELETE' }); emSel.delete(d.dataset.emdel); loadManual();
+});
+$('emPdf').onclick = async () => {
+  const list = emItems.filter(x => emSel.has(x.ref_id)).map(x => lbData(x));
+  if (!list.length) return;
+  const doc = await lbPdf(list, await lbShop());
+  doc.save(`Etiquetas de envío (${list.length}).pdf`);
+};
 
 // ---------- Presupuestos ----------
 let quotes = [], qBase = '', qCur = null, qCatalog = [];

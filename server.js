@@ -113,7 +113,7 @@ function getUser(req) {
     if (uid === 'owner') { if (v === (users.ownerVersion() || '1')) req._user = OWNER; return req._user; }
     const u = users.get(uid);
     if (!u || u.active === false || String(u.v || 1) !== v) return null;
-    req._user = { id: u.id, name: u.name, owner: false, perms: (u.perms || []).concat((u.perms || []).includes('preguntas') && !(u.perms || []).includes('mensajes') ? ['mensajes'] : [], (u.perms || []).some(k => k === 'stock' || k === 'publicaciones') && !(u.perms || []).includes('alertas') ? ['alertas'] : [], (u.perms || []).some(k => k === 'reclamos' || k === 'preguntas') && !(u.perms || []).includes('opiniones') ? ['opiniones'] : [], (u.perms || []).some(k => k === 'competencia' || k === 'publicar') && !(u.perms || []).includes('tendencias') ? ['tendencias'] : []), task_person: u.task_person || '' };
+    req._user = { id: u.id, name: u.name, owner: false, perms: (u.perms || []).concat((u.perms || []).includes('preguntas') && !(u.perms || []).includes('mensajes') ? ['mensajes'] : [], (u.perms || []).some(k => k === 'stock' || k === 'publicaciones') && !(u.perms || []).includes('alertas') ? ['alertas'] : [], (u.perms || []).some(k => k === 'reclamos' || k === 'preguntas') && !(u.perms || []).includes('opiniones') ? ['opiniones'] : [], (u.perms || []).some(k => k === 'competencia' || k === 'publicar') && !(u.perms || []).includes('tendencias') ? ['tendencias'] : [], (u.perms || []).some(k => k === 'flex' || k === 'impresion') && !(u.perms || []).includes('envmanual') ? ['envmanual'] : []), task_person: u.task_person || '' };
   }
   return req._user;
 }
@@ -419,6 +419,10 @@ app.post('/api/plabel/history', (req, res) => {
   }
   store.saveSettings({ plabel_history: h.slice(0, 60) }); res.json({ ok: true, history: h.slice(0, 60) });
 });
+app.get('/api/manual-ships', (req, res) => res.json({ ok: true, items: deliveries.manualList() }));
+app.post('/api/manual-ships', (req, res) => { try { res.json({ ok: true, ship: deliveries.setManual(null, req.body || {}) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });
+app.put('/api/manual-ships/:id', (req, res) => { try { res.json({ ok: true, ship: deliveries.setManual(req.params.id, req.body || {}) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });
+app.delete('/api/manual-ships/:id', (req, res) => res.json({ ok: deliveries.deleteManual(req.params.id) }));
 app.put('/api/quotes/:id/ship', (req, res) => { try { const sh = deliveries.setQuoteShip(req.params.id, req.body || {}); const q0 = store.getQuote(req.params.id); if (q0) store.saveQuote({ id: q0.id, delivery: sh ? 'envio' : (q0.delivery === 'envio' ? '' : q0.delivery) }); res.json({ ok: true, ship: sh, ...(sh ? zones.zoneFor(sh.zone_manual ? { ...sh } : sh, store.getSettings()) : {}) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });
 app.put('/api/woo/orders/:id/correo', (req, res) => { try { res.json({ ok: true, correo: deliveries.setWebCorreo(req.params.id, req.body || {}) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });
 app.put('/api/woo/orders/:id/ship', (req, res) => { try { const sh = deliveries.setWebShip(req.params.id, req.body || {}); res.json({ ok: true, ship: sh, ...(sh ? zones.zoneFor(sh, store.getSettings()) : {}) }); } catch (e) { res.status(400).json({ ok: false, error: e.message }); } });
