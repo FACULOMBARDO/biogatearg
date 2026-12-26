@@ -5419,7 +5419,6 @@ $('qsList').onclick = async (e) => {
   if (sb) {
     const id = sb.dataset.qsend;
     if (!$('qsa-' + id).value.trim()) { $('qsm-' + id).innerHTML = '<span class="err-t">Escribí la respuesta.</span>'; return; }
-    if (!(await spellGate($('qsa-' + id), $('qsm-' + id), sb))) return;
     const qx = (qsData.items || []).find(i => i.id === id), text = qsCompose(qx || { id }, $('qsa-' + id).value);
     if (text.length > qsMax) { $('qsm-' + id).innerHTML = `<span class="err-t">Con la firma queda en ${text.length} caracteres (máximo ${qsMax}).</span>`; return; }
     sb.disabled = true; $('qsm-' + id).textContent = 'Enviando…';
