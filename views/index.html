@@ -60,6 +60,7 @@
   <a href="#web" class="nav" data-view="web"><span class="ic">🌐</span><span>Ventas web</span></a>
   <a href="#reclamos" class="nav" data-view="reclamos"><span class="ic">⚠️</span><span>Reclamos</span><span class="nav-badge" id="clBadge" hidden></span></a>
   <a href="#envmanual" class="nav" data-view="envmanual"><span class="ic">🏷️</span><span>Etiquetas de envío</span></a>
+  <a href="#despacho" class="nav" data-view="despacho"><span class="ic">✅</span><span>Control de despacho</span></a>
   <a href="#impresion" class="nav" data-view="impresion"><span class="ic">🖨️</span><span>Impresión de etiquetas</span></a>
   <a href="#publicaciones" class="nav" data-view="publicaciones"><span class="ic">🗂️</span><span>Mis publicaciones</span></a>
   <a href="#webcat" class="nav" data-view="webcat"><span class="ic">🌐</span><span>Productos de la web</span></a>
@@ -421,6 +422,20 @@
   <div id="cpJob"></div>
   <div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table"><thead><tr><th><input type="checkbox" id="cpAll" title="Seleccionar todas"></th><th>Publicación</th><th style="text-align:right">Vendidos</th><th style="text-align:right">Precio nuevo</th><th style="text-align:right">Stock</th><th>En destino</th></tr></thead><tbody id="cpRows"></tbody></table></div></div>
   <div class="row" style="justify-content:flex-end;margin-top:10px;gap:10px;position:sticky;bottom:10px"><span id="cpSelInfo" class="muted" style="font-size:13px"></span><button class="btn primary" id="cpGo" disabled>📋 Copiar</button></div>
+</section>
+<section id="viewDispatch" hidden>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+    <h1 class="page-title">Control de despacho <span class="muted" style="font-size:15px;font-weight:500">· lo que Mercado Libre ya ve despachado hoy contra lo escaneado en el panel</span></h1>
+    <div class="row" style="gap:6px"><button class="btn" id="dpCheck">↻ Actualizar estados</button></div>
+  </div>
+  <div id="dpCards" class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
+  <div class="card" style="padding:10px 14px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+    <div class="seg" id="dpTab"><button data-t="miss" class="on">Faltan escanear</button><button data-t="pend">Por despachar</button><button data-t="stuck">Escaneados que no salieron</button><button data-t="all">Todos los de hoy</button></div>
+    <select id="dpType"><option value="">Todos los envíos</option><option value="self_service">Flex</option><option value="me">Mercado Envíos (centro de envíos, Places, Colecta)</option></select>
+    <select id="dpAcc"><option value="">Todas las cuentas</option></select>
+    <input type="search" id="dpQ" placeholder="Buscar comprador, producto o envío…" style="flex:1;max-width:260px">
+  </div><div id="dpInfo" class="muted" style="font-size:12.5px;margin-top:8px"></div></div>
+  <div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table"><thead><tr><th>Cuenta</th><th>Tipo</th><th>Comprador y producto</th><th>Estado en Mercado Libre</th><th>Límite despacho</th><th>Escaneado</th><th></th></tr></thead><tbody id="dpRows"></tbody></table></div></div>
 </section>
 <section id="viewManual" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
@@ -1907,7 +1922,7 @@ function render() {
       <td>${zoneCell(s)}</td>
       <td style="max-width:240px">${esc(s.items)}</td>
       <td style="font-size:13px">${esc(s.shipment_id)}<div class="muted">${esc(s.order_id)}</div>
-        <div class="row" style="gap:4px;margin-top:4px">${s.account_nickname ? `<span class="pill">${esc(s.account_nickname)}</span>` : ''}${s.scan_count > 1 ? `<span class="pill">escaneado ${s.scan_count}×</span>` : ''}${s.source === 'importado' && !s.scan_count ? `<span class="pill">importado</span>` : ''}</div>
+        <div class="row" style="gap:4px;margin-top:4px">${s.account_nickname ? `<span class="pill">${esc(s.account_nickname)}</span>` : ''}${s.ml_status ? `<span class="pill" title="Estado en Mercado Libre" style="color:${s.ml_status.status === 'ready_to_ship' ? '#f2b84b' : s.ml_status.status === 'not_delivered' || s.ml_status.status === 'cancelled' ? '#ff7b72' : '#56d364'}">${esc(s.ml_status.label)}</span>` : ''}${s.scan_count > 1 ? `<span class="pill">escaneado ${s.scan_count}×</span>` : ''}${s.source === 'importado' && !s.scan_count ? `<span class="pill">importado</span>` : ''}</div>
         ${s.source === 'presupuesto' || s.source === 'web' ? `<button class="btn small" data-label="${esc(s.shipment_id)}" style="margin:4px 0">🏷️ Etiqueta</button><br>` : ''}${s.source === 'presupuesto' ? '<a href="#presupuestos">Ver recibo</a>' : s.source === 'web' ? '<a href="#web">Ver pedido web</a>' : saleUrl(s) ? `<a href="${esc(saleUrl(s))}" target="_blank">Ver venta</a>` : ''}</td>
       <td><button class="btn small" data-del="${esc(s.shipment_id)}" title="${s.source === 'presupuesto' || s.source === 'web' ? 'Quitar el envío (el recibo o pedido no se borra)' : 'Borrar del listado'}">✕</button></td>
     </tr>`;
@@ -3283,7 +3298,7 @@ const NAV_GROUPS = [
   { id: 'ventas', ic: '💰', label: 'Ventas', views: ['ventas', 'web', 'presupuestos', 'tuyo', 'resultado', 'ranking', 'embudo'] },
   { id: 'atencion', ic: '💬', label: 'Atención al cliente', views: ['preguntas', 'mensajes', 'reclamos', 'opiniones', 'recompras', 'horarios', 'estados'] },
   { id: 'publi', ic: '🗂️', label: 'Publicaciones y precios', views: ['publicaciones', 'publicar', 'copiar', 'webcat', 'precios', 'calculadora', 'competencia', 'tendencias'] },
-  { id: 'stock', ic: '📦', label: 'Stock y envíos', views: ['stock', 'alertas', 'full', 'flex', 'envmanual', 'impresion', 'etiquetas'] },
+  { id: 'stock', ic: '📦', label: 'Stock y envíos', views: ['stock', 'alertas', 'full', 'flex', 'despacho', 'envmanual', 'impresion', 'etiquetas'] },
   { id: 'cuentas', ic: '🛡️', label: 'Cuentas', views: ['salud'] },
   { id: 'equipo', ic: '👥', label: 'Equipo', views: ['tareas', 'manuales', 'sugerencias', 'actividad'] },
   { id: 'admin', ic: '🏪', label: 'Administración', views: ['gastos', 'sueldos', 'usuarios'] },
@@ -3775,13 +3790,13 @@ $('wcCatList').addEventListener('click', async (e) => {
 });
 
 function showView() {
-  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#mensajes': 'mensajes', '#alertas': 'alertas', '#envmanual': 'envmanual', '#copiar': 'copiar', '#opiniones': 'opiniones', '#tendencias': 'tendencias', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
+  let v = ({ '#ventas': 'ventas', '#ranking': 'ranking', '#precios': 'precios', '#presupuestos': 'presupuestos', '#estados': 'estados', '#gastos': 'gastos', '#full': 'full', '#flex': 'flex', '#resultado': 'resultado', '#tareas': 'tareas', '#recompras': 'recompras', '#preguntas': 'preguntas', '#mensajes': 'mensajes', '#alertas': 'alertas', '#envmanual': 'envmanual', '#despacho': 'despacho', '#copiar': 'copiar', '#opiniones': 'opiniones', '#tendencias': 'tendencias', '#stock': 'stock', '#sugerencias': 'sugerencias', '#web': 'web', '#horarios': 'horarios', '#manuales': 'manuales', '#calculadora': 'calculadora', '#etiquetas': 'etiquetas', '#impresion': 'impresion', '#reclamos': 'reclamos', '#publicaciones': 'publicaciones', '#publicar': 'publicar', '#webcat': 'webcat', '#competencia': 'competencia', '#embudo': 'embudo', '#salud': 'salud', '#sueldos': 'sueldos', '#usuarios': 'usuarios', '#actividad': 'actividad', '#tuyo': 'tuyo' })[location.hash] || 'ventas';
   if (ME && !ME.perms.includes(v)) { const first = ME.perms.find(k => document.querySelector(`.side .nav[data-view="${k}"]`)); if (first && v !== first) { location.hash = '#' + (document.querySelector(`.side .nav[data-view="${first}"]`).getAttribute('href') || '').replace('#', ''); return; } }
   $('viewQuotes').hidden = v !== 'presupuestos';
   $('viewStatus').hidden = v !== 'estados';
   $('viewExpenses').hidden = v !== 'gastos'; $('viewFull').hidden = v !== 'full';
   $('viewResults').hidden = v !== 'resultado'; $('viewStock').hidden = v !== 'stock'; $('viewSuggest').hidden = v !== 'sugerencias'; $('viewWeb').hidden = v !== 'web'; $('viewHours').hidden = v !== 'horarios'; $('viewManuals').hidden = v !== 'manuales'; $('viewCalc').hidden = v !== 'calculadora'; $('viewPLabel').hidden = v !== 'etiquetas'; $('viewShipLabels').hidden = v !== 'impresion'; $('viewClaims').hidden = v !== 'reclamos'; $('viewListings').hidden = v !== 'publicaciones'; $('viewPublish').hidden = v !== 'publicar'; $('viewWebcat').hidden = v !== 'webcat'; $('viewComp').hidden = v !== 'competencia'; $('viewFunnel').hidden = v !== 'embudo'; $('viewHealth').hidden = v !== 'salud'; $('viewPayroll').hidden = v !== 'sueldos'; $('viewUsers').hidden = v !== 'usuarios'; $('viewActivity').hidden = v !== 'actividad'; $('viewTuyo').hidden = v !== 'tuyo';
-  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes'; $('viewStockAlerts').hidden = v !== 'alertas'; $('viewManual').hidden = v !== 'envmanual'; $('viewCopy').hidden = v !== 'copiar'; $('viewReviews').hidden = v !== 'opiniones'; $('viewTrends').hidden = v !== 'tendencias';
+  $('viewFlex').hidden = v !== 'flex'; $('viewSales').hidden = v !== 'ventas'; $('viewTasks').hidden = v !== 'tareas'; $('viewRefill').hidden = v !== 'recompras'; $('viewQuestions').hidden = v !== 'preguntas'; $('viewInbox').hidden = v !== 'mensajes'; $('viewStockAlerts').hidden = v !== 'alertas'; $('viewManual').hidden = v !== 'envmanual'; $('viewDispatch').hidden = v !== 'despacho'; $('viewCopy').hidden = v !== 'copiar'; $('viewReviews').hidden = v !== 'opiniones'; $('viewTrends').hidden = v !== 'tendencias';
   $('viewRanking').hidden = v !== 'ranking'; $('viewPrices').hidden = v !== 'precios';
   document.querySelectorAll('.side .nav').forEach(a => a.classList.toggle('active', a.dataset.view === v));
   navOpenActive(v);
@@ -3809,6 +3824,7 @@ function showView() {
   if (v === 'mensajes') loadInbox();
   if (v === 'alertas') loadStockAlerts();
   if (v === 'envmanual') loadManual();
+  if (v === 'despacho') loadDispatch();
   if (v === 'copiar') loadCopy();
   if (v === 'opiniones') loadReviews();
   if (v === 'tendencias') loadTrends();
@@ -3913,7 +3929,7 @@ function saleRow(s) {
         : '<span class="muted" style="font-size:12.5px">sin SKU</span>';
     return `<tr style="${s.cancelled ? 'opacity:.55' : ''}">
       <td style="white-space:nowrap">${d.toLocaleDateString('es-AR')}<div class="muted" style="font-size:12px">${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</div>${stagePill(s)}<br><a href="https://www.mercadolibre.com.ar/ventas/${esc(s.pack_id || s.order_id)}/detalle" target="_blank" style="font-size:11.5px" title="Venta ${esc(s.order_id)}${s.buyer ? ' · @' + esc(s.buyer) : ''}">ver venta</a>${!s.cancelled && !s.state_manual ? ` · <a href="#" data-fix-state="${esc(s.order_id)}" style="font-size:11px;opacity:.7" title="Corregir cómo se cuenta esta venta">corregir</a>` : ''}</td>
-      <td style="max-width:230px">${skuHtml}<div class="muted" style="font-size:12px;margin-top:3px;line-height:1.3">${esc(s.title)}</div><div class="row" style="gap:4px;margin-top:4px">${s.account_nickname ? `<span class="pill">${esc(s.account_nickname)}</span>` : ''}${s.is_flex ? '<span class="pill">Flex</span>' : ''}${s.logistic === 'fulfillment' ? '<span class="pill pill-full" title="Entrega con Mercado Libre Full">⚡ FULL</span>' : ''}${s.cancelled ? `<span class="pill" style="color:${s.order_state === 'ml_cancelled' ? 'var(--muted)' : 'var(--err)'}">${({ returned: 'devuelta', ml_cancelled: 'no cuenta' })[s.order_state] || 'cancelada'}</span>` : ''}</div></td>
+      <td style="max-width:230px">${skuHtml}<div class="muted" style="font-size:12px;margin-top:3px;line-height:1.3">${esc(s.title)}</div><div class="row" style="gap:4px;margin-top:4px">${s.account_nickname ? `<span class="pill">${esc(s.account_nickname)}</span>` : ''}${s.ml_status ? `<span class="pill" title="Estado en Mercado Libre" style="color:${s.ml_status.status === 'ready_to_ship' ? '#f2b84b' : s.ml_status.status === 'not_delivered' || s.ml_status.status === 'cancelled' ? '#ff7b72' : '#56d364'}">${esc(s.ml_status.label)}</span>` : ''}${s.is_flex ? '<span class="pill">Flex</span>' : ''}${s.logistic === 'fulfillment' ? '<span class="pill pill-full" title="Entrega con Mercado Libre Full">⚡ FULL</span>' : ''}${s.cancelled ? `<span class="pill" style="color:${s.order_state === 'ml_cancelled' ? 'var(--muted)' : 'var(--err)'}">${({ returned: 'devuelta', ml_cancelled: 'no cuenta' })[s.order_state] || 'cancelada'}</span>` : ''}</div></td>
       ${cell(s.gross)}${cell(s.fee, true)}
       ${s.is_flex ? '<td class="price" style="text-align:right" title="Venta Flex: se descuenta solo tu envío Flex"><span class="muted">—</span></td>' : cell(s.ship_ml_deducted, true)}
       ${cell(s.tax, true)}
@@ -4573,6 +4589,65 @@ function cpRenderJob(job) {
 // ---------- Etiquetas de envío manuales ----------
 let emItems = [], emSel = new Set();
 const EM_ZN = { CAPITAL: 'Capital', GBA1: 'GBA 1', GBA2: 'GBA 2', GBA3: 'GBA 3' };
+// ---------- Control de despacho ----------
+let dpData = { rows: [] }, dpTab = 'miss', dpTimer = null;
+const dpTime = (d) => d ? new Date(d).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+const dpDay = (d) => d ? new Date(new Date(d).getTime() - 3 * 3600e3).toISOString().slice(0, 10) : '';
+function dpGroups() {
+  const t = dpData.today, R = dpData.rows || [];
+  const shippedToday = (r) => r.shipped_at && dpDay(r.shipped_at) === t;
+  return {
+    miss: R.filter(r => shippedToday(r) && !r.scanned_at),
+    pend: R.filter(r => r.status === 'ready_to_ship' && !r.scanned_at),
+    stuck: R.filter(r => r.status === 'ready_to_ship' && r.scanned_at),
+    ok: R.filter(r => shippedToday(r) && r.scanned_at),
+    all: R.filter(r => shippedToday(r) || r.status === 'ready_to_ship' || dpDay(r.scanned_at) === t),
+  };
+}
+async function loadDispatch(force) {
+  if (force) { $('dpCheck').disabled = true; $('dpCheck').textContent = 'Consultando Mercado Libre…'; }
+  const d = await (await fetch('/api/dispatch' + (force ? '/check' : ''), force ? { method: 'POST' } : {})).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
+  $('dpCheck').disabled = false; $('dpCheck').textContent = '↻ Actualizar estados';
+  if (!d.ok) { $('dpRows').innerHTML = `<tr><td colspan="7" class="err-t" style="padding:16px">${esc(d.error)}</td></tr>`; return; }
+  dpData = d;
+  const accs = [...new Set(d.rows.map(r => r.account))].sort(), cur = $('dpAcc').value;
+  $('dpAcc').innerHTML = '<option value="">Todas las cuentas</option>' + accs.map(a => `<option${a === cur ? ' selected' : ''}>${esc(a)}</option>`).join('');
+  dpRender();
+  clearTimeout(dpTimer);
+  if (d.running || !d.at) dpTimer = setTimeout(() => { if (!$('viewDispatch').hidden) loadDispatch(); }, 8000);
+}
+function dpRender() {
+  const g = dpGroups(), late = g.pend.filter(r => r.deadline && new Date(r.deadline) < new Date());
+  const card = (n, t, col, tab) => `<div class="card" data-dptab="${tab}" style="flex:1;min-width:170px;padding:12px 14px;cursor:pointer;margin:0;${dpTab === tab ? 'outline:2px solid var(--brand)' : ''}"><div style="font-size:28px;font-weight:800;color:${col}">${n}</div><div class="muted" style="font-size:13px">${t}</div></div>`;
+  $('dpCards').innerHTML = card(g.miss.length, 'salieron hoy y faltan escanear', g.miss.length ? '#ff7b72' : 'var(--text)', 'miss') + card(g.pend.length, `por despachar${late.length ? ' · ' + late.length + ' pasados de hora' : ''}`, late.length ? '#ff7b72' : g.pend.length ? '#f2b84b' : 'var(--text)', 'pend') + card(g.stuck.length, 'escaneados que ML sigue viendo sin despachar', g.stuck.length ? '#f2b84b' : 'var(--text)', 'stuck') + card(g.ok.length, 'despachados hoy y escaneados', '#56d364', 'all');
+  document.querySelectorAll('#dpTab button').forEach(b => b.classList.toggle('on', b.dataset.t === dpTab));
+  const q = $('dpQ').value.trim().toLowerCase(), ty = $('dpType').value, ac = $('dpAcc').value;
+  const list = (g[dpTab] || []).filter(r => (!ac || r.account === ac) && (!ty || (ty === 'me' ? r.type !== 'self_service' : r.type === ty)) && (!q || [r.buyer, r.items, r.shipment_id, r.order_id, r.city].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => String(a.deadline || a.shipped_at).localeCompare(String(b.deadline || b.shipped_at)));
+  const stCol = (r) => r.status === 'shipped' || r.status === 'delivered' ? '#56d364' : r.status === 'ready_to_ship' ? '#f2b84b' : r.status === 'not_delivered' || r.status === 'cancelled' ? '#ff7b72' : 'var(--text)';
+  $('dpRows').innerHTML = list.map(r => {
+    const over = r.status === 'ready_to_ship' && r.deadline && new Date(r.deadline) < new Date();
+    return `<tr><td>${esc(r.account)}</td><td style="white-space:nowrap">${esc(r.type_label)}</td>
+    <td style="max-width:340px"><b>${esc(r.buyer)}</b> <span class="muted" style="font-size:12px">· envío ${esc(r.shipment_id)}</span><div style="font-size:12.5px">${esc(r.items)}</div><div class="muted" style="font-size:12px">${esc([r.city, r.state].filter(Boolean).join(', '))}</div></td>
+    <td><b style="color:${stCol(r)}">${esc(r.label)}</b>${r.shipped_at ? `<div class="muted" style="font-size:12px">salió ${dpTime(r.shipped_at)}</div>` : ''}${r.delivered_at ? `<div class="muted" style="font-size:12px">entregado ${dpTime(r.delivered_at)}</div>` : ''}</td>
+    <td style="white-space:nowrap">${r.status === 'ready_to_ship' && r.deadline ? `<span style="color:${over ? '#ff7b72' : 'inherit'};font-weight:${over ? 700 : 400}">${dpTime(r.deadline)}${over ? ' · pasado' : ''}</span>` : '<span class="muted">—</span>'}</td>
+    <td style="white-space:nowrap">${r.scanned_at ? `✓ ${dpTime(r.scanned_at)}` : '<span style="color:#ff7b72;font-weight:700">No</span>'}</td>
+    <td>${r.scanned_at ? '' : `<button class="btn small" data-dpscan="${esc(r.shipment_id)}" data-acc="${esc(r.account_id)}" title="Lo carga en Envíos Flex como si lo hubieras escaneado">＋ Marcar escaneado</button>`}</td></tr>`;
+  }).join('') || `<tr><td colspan="7" class="muted" style="padding:24px;text-align:center">${dpData.at ? ({ miss: 'No falta escanear ninguno de los que salieron hoy.', pend: 'No queda nada por despachar.', stuck: 'Todos los escaneados ya figuran despachados.', all: 'No hay envíos hoy.' })[dpTab] : 'Consultando Mercado Libre por primera vez…'}</td></tr>`;
+  $('dpInfo').textContent = dpData.at ? `Estados de Mercado Libre al ${dpTime(dpData.at)} · se actualiza solo cada 10 minutos${dpData.running ? ' · actualizando ahora…' : ''}${(dpData.errors || []).length ? ' · ' + dpData.errors.join(' · ') : ''}` : 'Consultando…';
+}
+$('dpCheck').onclick = () => loadDispatch(true);
+$('dpTab').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; dpTab = b.dataset.t; dpRender(); };
+$('dpCards').onclick = (e) => { const c = e.target.closest('[data-dptab]'); if (!c) return; dpTab = c.dataset.dptab; dpRender(); };
+$('dpType').onchange = dpRender; $('dpAcc').onchange = dpRender; $('dpQ').oninput = dpRender;
+$('dpRows').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-dpscan]'); if (!b) return;
+  b.disabled = true; b.textContent = 'Cargando…';
+  const d = await (await fetch('/api/dispatch/scan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shipment_id: b.dataset.dpscan, account_id: b.dataset.acc }) })).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
+  if (!d.ok) { b.disabled = false; b.textContent = '＋ Marcar escaneado'; b.insertAdjacentHTML('afterend', `<div class="err-t" style="font-size:12px">${esc(d.error)}</div>`); return; }
+  loadDispatch();
+});
+
 async function loadManual() {
   const d = await (await fetch('/api/manual-ships')).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
   if (!d.ok) { $('emRows').innerHTML = `<tr><td colspan="8" class="err-t" style="padding:16px">${esc(d.error)}</td></tr>`; return; }

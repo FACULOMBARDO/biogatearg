@@ -516,3 +516,10 @@ Pestaña **🕒 Antigüedad y descarte** dentro de Full (todas las cuentas). Por
 - **Sin ventas:** última venta = última `sale_confirmation` (120 días). Con 90 días sin vender, ML avisa y descarta a los 30 días.
 - **No aptas:** se descartan si siguen 30 días así.
 Se actualiza con "Actualizar desde Mercado Libre" (el mismo proceso que Stock en el depósito). Código en `lib/fullage.js`.
+
+## Control de despacho
+Stock y envíos → Control de despacho. Cada 10 minutos (de 7 a 23 h) el panel mira en Mercado Libre los envíos de los últimos 4 días de las 7 cuentas (Flex, centro de envíos / Correo, Places y Colecta; Full no) y los compara con lo escaneado:
+- **Faltan escanear**: ML ya los muestra despachados hoy y no se escanearon. Con "＋ Marcar escaneado" se cargan en Envíos Flex.
+- **Por despachar**: siguen listos para despachar, con el límite de despacho de ML (en rojo si ya pasó).
+- **Escaneados que no salieron**: se escanearon pero ML todavía no los ve despachados.
+En Envíos Flex cada envío muestra además su estado en ML (en camino, entregado, etc.).

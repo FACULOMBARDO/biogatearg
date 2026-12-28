@@ -113,7 +113,7 @@ function getUser(req) {
     if (uid === 'owner') { if (v === (users.ownerVersion() || '1')) req._user = OWNER; return req._user; }
     const u = users.get(uid);
     if (!u || u.active === false || String(u.v || 1) !== v) return null;
-    req._user = { id: u.id, name: u.name, owner: false, perms: (u.perms || []).concat((u.perms || []).includes('preguntas') && !(u.perms || []).includes('mensajes') ? ['mensajes'] : [], (u.perms || []).some(k => k === 'stock' || k === 'publicaciones') && !(u.perms || []).includes('alertas') ? ['alertas'] : [], (u.perms || []).some(k => k === 'reclamos' || k === 'preguntas') && !(u.perms || []).includes('opiniones') ? ['opiniones'] : [], (u.perms || []).some(k => k === 'competencia' || k === 'publicar') && !(u.perms || []).includes('tendencias') ? ['tendencias'] : [], (u.perms || []).some(k => k === 'flex' || k === 'impresion') && !(u.perms || []).includes('envmanual') ? ['envmanual'] : [], (u.perms || []).includes('publicar') && !(u.perms || []).includes('copiar') ? ['copiar'] : []), task_person: u.task_person || '' };
+    req._user = { id: u.id, name: u.name, owner: false, perms: (u.perms || []).concat((u.perms || []).includes('preguntas') && !(u.perms || []).includes('mensajes') ? ['mensajes'] : [], (u.perms || []).some(k => k === 'stock' || k === 'publicaciones') && !(u.perms || []).includes('alertas') ? ['alertas'] : [], (u.perms || []).some(k => k === 'reclamos' || k === 'preguntas') && !(u.perms || []).includes('opiniones') ? ['opiniones'] : [], (u.perms || []).some(k => k === 'competencia' || k === 'publicar') && !(u.perms || []).includes('tendencias') ? ['tendencias'] : [], (u.perms || []).some(k => k === 'flex' || k === 'impresion') && !(u.perms || []).includes('envmanual') ? ['envmanual'] : [], (u.perms || []).some(k => k === 'flex' || k === 'impresion') && !(u.perms || []).includes('despacho') ? ['despacho'] : [], (u.perms || []).includes('publicar') && !(u.perms || []).includes('copiar') ? ['copiar'] : []), task_person: u.task_person || '' };
   }
   return req._user;
 }
@@ -232,6 +232,7 @@ app.get('/api/cron/questions', async (req, res) => {
     if (old('last_reviews', 30 * 60e3) && store.getListings().updated_at) { store.saveJobs({ last_reviews: new Date().toISOString() }); bg(require('./lib/reviews').tick().then(() => store.flush()).catch(() => {})); }
     { const cj = store.getSettings().copy_job; if (cj && cj.running) await require('./lib/copy').tick().catch(() => {}); }
     { const p = require('./lib/daily').maybeSend(); if (p) await Promise.race([p.catch(() => {}), new Promise(r => setTimeout(r, 20e3))]); }
+    { const h = Number(new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 13)); if (h >= 7 && h < 23 && old('last_dispatch', 10 * 60e3)) { store.saveJobs({ last_dispatch: new Date().toISOString() }); bg(require('./lib/dispatch').check().then(() => store.flush()).catch(e => console.log('Despacho:', e.message))); } }
     if (old('last_stockalert', 15 * 60e3) && store.getListings().updated_at) { store.saveJobs({ last_stockalert: new Date().toISOString() }); bg(require('./lib/stockalert').tick().then(() => store.flush()).catch(() => {})); }
     await store.flush();
     res.json({ ok: true, notified: n });
@@ -395,9 +396,32 @@ app.post('/api/scan', async (req, res) => {
   }
 });
 
+// Control de despacho: lo que ML muestra despachado hoy vs. lo escaneado en el panel.
+const dispatch = require('./lib/dispatch');
+app.get('/api/dispatch', (req, res) => {
+  const v = dispatch.view();
+  if (!v.running && (!v.at || Date.now() - new Date(v.at).getTime() > 10 * 60e3)) bg(dispatch.check().then(() => store.flush()).catch(e => console.log('Despacho:', e.message)));
+  res.json({ ok: true, ...dispatch.view() });
+});
+app.post('/api/dispatch/check', async (req, res) => {
+  try { await Promise.race([dispatch.check().then(() => store.flush()), new Promise(r => setTimeout(r, 120e3))]); res.json({ ok: true, ...dispatch.view() }); }
+  catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+app.get('/api/dispatch/status', (req, res) => res.json({ ok: true, map: dispatch.statusMap() }));
+app.post('/api/dispatch/scan', async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (!/^\d+$/.test(String(b.shipment_id || '')) || !/^\d+$/.test(String(b.account_id || ''))) throw new Error('Faltan datos del envío.');
+    const data = await ml.lookup(JSON.stringify({ id: String(b.shipment_id), sender_id: String(b.account_id) }));
+    const { scan, repeated } = store.upsertScan(data);
+    await store.flush();
+    res.json({ ok: true, repeated, scan: withZone(scan) });
+  } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+
 // Envíos: los de Mercado Libre + recibos y pedidos web marcados "con envío".
 const allScans = () => store.getScans().concat(deliveries.extra());
-app.get('/api/scans', (req, res) => res.json(allScans().map(withZone)));
+app.get('/api/scans', (req, res) => { const st = dispatch.statusMap(); res.json(allScans().map(withZone).map(x => (st[x.shipment_id] ? { ...x, ml_status: st[x.shipment_id] } : x))); });
 // Zona y costo sugeridos para una localidad (para el formulario de envío).
 app.get('/api/zone/guess', (req, res) => res.json(zones.zoneFor({ city: String(req.query.city || ''), state: String(req.query.state || ''), neighborhood: String(req.query.neighborhood || ''), zone_manual: zones.ZONES[req.query.zone] ? req.query.zone : undefined }, store.getSettings())));
 // Etiquetas de envío: teléfono del local que va al pie.
