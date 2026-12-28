@@ -927,7 +927,7 @@
     <b>1. ¿De dónde sale la publicación?</b>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
       <div class="seg" id="pbSrc"><button data-s="ml" class="on">Link de Mercado Libre</button><button data-s="amazon">Link de Amazon</button><button data-s="china">Link de China (AliExpress · Alibaba · 1688)</button><button data-s="new">Desde cero</button></div>
-      <input type="url" id="pbLink" placeholder="Pegá el link de la publicación de Mercado Libre" style="flex:1;min-width:240px">
+      <input type="text" id="pbLink" placeholder="Pegá el link de la publicación de Mercado Libre o su número (MLA…)" style="flex:1;min-width:240px">
       <button class="btn primary" id="pbFetch">Traer datos</button>
     </div>
     <div id="pbSrcMsg" style="font-size:13px;margin-top:6px"></div>
@@ -2733,7 +2733,7 @@ async function loadPublish() {
 function pbSrc(s) {
   pb.src = s; $('pbSrc').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
   $('pbLink').hidden = s === 'new'; $('pbFetch').textContent = s === 'new' ? 'Empezar' : 'Traer datos';
-  $('pbLink').placeholder = s === 'amazon' ? 'Pegá el link del producto de Amazon' : s === 'china' ? 'Pegá el link de AliExpress, Alibaba o 1688' : 'Pegá el link de la publicación de Mercado Libre';
+  $('pbLink').placeholder = s === 'amazon' ? 'Pegá el link del producto de Amazon' : s === 'china' ? 'Pegá el link de AliExpress, Alibaba o 1688' : 'Pegá el link de la publicación de Mercado Libre o su número (MLA…)';
   $('pbAmz').hidden = s !== 'amazon'; $('pbChina').hidden = s !== 'china'; $('pbCostBox').hidden = s === 'amazon' || s === 'china';
   if (s === 'china') pbChinaCost();
   pbBmShow();
