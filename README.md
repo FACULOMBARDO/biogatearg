@@ -523,3 +523,7 @@ Stock y envíos → Control de despacho. Cada 10 minutos (de 7 a 23 h) el panel 
 - **Por despachar**: siguen listos para despachar, con el límite de despacho de ML (en rojo si ya pasó).
 - **Escaneados que no salieron**: se escanearon pero ML todavía no los ve despachados.
 En Envíos Flex cada envío muestra además su estado en ML (en camino, entregado, etc.).
+
+## Dos versiones del mismo producto (sin cuotas + cuotas)
+- **Publicar**: tildá "Publicar también otra versión al mismo tiempo", elegí el otro tipo (por defecto, 3 cuotas sin interés si la primera es sin cuotas) y su precio. "＝ Que me quede lo mismo" calcula el precio para que te quede lo mismo que en la primera. Se crean las 2 publicaciones con un solo toque.
+- **Copiar publicaciones**: "Publicar también otra versión" + "Precio de esa versión" (% sobre el precio de la primera). El plan de 3 cuotas se busca en la categoría de cada publicación.

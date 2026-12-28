@@ -411,6 +411,8 @@
       <label class="fld" style="margin:0;min-width:200px"><span>Desde la cuenta</span><select id="cpFrom"></select></label>
       <div><div class="muted" style="font-size:12.5px;margin-bottom:4px">Hacia la cuenta (podés elegir varias)</div><div id="cpTo" class="row" style="gap:6px;flex-wrap:wrap"></div></div>
       <label class="fld" style="margin:0;width:170px"><span>Tipo de publicación</span><select id="cpType"><option value="">Igual que la original</option><option value="gold_special">Clásica</option><option value="gold_pro">Premium</option></select></label>
+      <label class="fld" style="margin:0;width:200px"><span>Publicar también otra versión</span><select id="cpType2"><option value="">No</option><option value="cuotas3">3 cuotas sin interés</option><option value="gold_special">Sin cuotas (Clásica)</option><option value="gold_pro">Premium (cuotas de ML)</option></select></label>
+      <label class="fld" style="margin:0;width:150px" id="cpPct2Box" hidden><span>Precio de esa versión</span><select id="cpPct2"><option value="0">igual</option><option value="5">+5%</option><option value="8" selected>+8%</option><option value="10">+10%</option><option value="12">+12%</option><option value="15">+15%</option><option value="-5">−5%</option></select></label>
     </div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
       <input type="search" id="cpQ" placeholder="Buscar título o SKU…" style="flex:1;max-width:280px">
@@ -940,6 +942,17 @@
         <label class="fld"><span>SKU</span><input type="text" id="pbSku" style="text-transform:uppercase"></label>
         <label class="fld"><span>Stock</span><input type="number" id="pbStock" min="1" value="1"></label>
         <div class="fld" style="grid-column:1/-1"><span>Tipo de publicación <span class="muted" style="font-weight:400" id="pbTypeInfo">(lo que ofrece Mercado Libre para esta categoría y precio)</span></span><div id="pbType"><div class="pb-types"><button data-t="gold_special" data-c="no-campaign" class="on"><b>Clásica</b><small>elegí categoría y precio para ver los planes de cuotas</small></button><button data-t="gold_pro" data-c="no-campaign"><b>Premium</b><small>cuotas sin interés</small></button></div></div></div>
+        <div class="fld" style="grid-column:1/-1"><label class="tk-chk" style="margin:0"><input type="checkbox" id="pbTwo"> <b>Publicar también otra versión al mismo tiempo</b> <span class="muted" style="font-weight:400">(por ejemplo una sin cuotas y otra con 3 cuotas sin interés: quedan 2 publicaciones del mismo producto)</span></label>
+          <div id="pbTwoBox" hidden style="margin-top:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px">
+            <div class="muted" style="font-size:12.5px;margin-bottom:6px">Segunda publicación · elegí el otro tipo:</div>
+            <div id="pbType2"></div>
+            <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:8px">
+              <label class="fld" style="margin:0;width:180px"><span>Precio de esta versión ($)</span><input type="number" id="pbPrice2" min="1"></label>
+              <button class="btn small" type="button" id="pbEq2" title="Calcula el precio para que te quede lo mismo que en la primera (cubre el cargo de las cuotas)">＝ Que me quede lo mismo</button>
+              <span class="muted" id="pbTwoInfo" style="font-size:12.5px"></span>
+            </div>
+          </div>
+        </div>
         <label class="fld" id="pbCatalogBox" hidden><span>Catálogo</span><span style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="pbCatalog" style="width:auto"> Publicar en el catálogo de ML</span></label>
       </div>
       <h4 style="margin:14px 0 6px">Código universal y paquete <span class="muted" id="pbReqInfo" style="font-size:12.5px;font-weight:400"></span></h4>
@@ -2790,7 +2803,42 @@ async function pbLoadSource(pageHtml) {
 $('pbNoGtin').onchange = () => { const on = $('pbNoGtin').checked; $('pbGtinReason').hidden = !on || !$('pbGtinReason').options.length; $('pbGtin').disabled = on; if (on) $('pbGtin').value = ''; };
 function pbTitleN() { $('pbTitleN').textContent = `(${$('pbTitle').value.length}/60)`; }
 $('pbTitle').oninput = pbTitleN;
-$('pbType').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; pb.listing_type = b.dataset.t; pb.campaign = b.dataset.c || 'no-campaign'; $('pbType').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if ($('pbPrice').value) $('pbRecalc').click(); };
+// Segunda versión (publicar el mismo producto con otro tipo a la vez: sin cuotas + con cuotas)
+function pbOpt(t, c) { return (pb.types || []).find(o => o.id === t && o.campaign === (c || 'no-campaign')); }
+function pbRenderType2() {
+  if (!$('pbType2')) return;
+  const list = (pb.types || []).filter(o => !(o.id === pb.listing_type && o.campaign === (pb.campaign || 'no-campaign')));
+  if (pb.listing_type2 && !list.some(o => o.id === pb.listing_type2 && o.campaign === pb.campaign2)) pb.listing_type2 = null;
+  if (!pb.listing_type2) {
+    // Por defecto: si la primera es sin cuotas, la de 3 cuotas; si no, la sin cuotas.
+    const first = pbOpt(pb.listing_type, pb.campaign);
+    const d = (first && first.financing_pct) ? list.find(o => !o.financing_pct) : (list.find(o => /3/.test(o.name || '') && o.financing_pct) || list.find(o => o.financing_pct));
+    if (d) { pb.listing_type2 = d.id; pb.campaign2 = d.campaign; }
+  }
+  const groups = [...new Set(list.map(o => o.type_name))];
+  $('pbType2').innerHTML = groups.map(g => `<div class="pb-tgroup"><div class="pb-tgname">${esc(g)}</div><div class="pb-types">${list.filter(o => o.type_name === g).map(o => `<button type="button" data-t="${esc(o.id)}" data-c="${esc(o.campaign)}" class="${o.id === pb.listing_type2 && o.campaign === pb.campaign2 ? 'on' : ''}"><b>${esc(o.name || g)}</b>${o.fee_total != null ? `<small>Te cobra ${String(Math.round(o.pct * 100) / 100).replace('.', ',')}%</small>` : ''}</button>`).join('')}</div></div>`).join('') || '<span class="muted" style="font-size:13px">Elegí categoría y precio para ver los otros tipos.</span>';
+  if ($('pbTwo').checked && !pb.p2manual) { const v = pbEqPrice(); if (v) $('pbPrice2').value = v; }
+  pbTwoInfo();
+}
+function pbEqPrice() {
+  const a = pbOpt(pb.listing_type, pb.campaign), b = pbOpt(pb.listing_type2, pb.campaign2), p = Number($('pbPrice').value) || 0;
+  if (!a || !b || !p || a.pct == null || b.pct == null) return 0;
+  const net = p * (1 - a.pct / 100) - (a.fixed || 0);
+  const step = Number($('pbRound') && $('pbRound').value) || 0;
+  let v = (net + (b.fixed || 0)) / (1 - b.pct / 100);
+  if (step >= 1) v = Math.ceil(v / step) * step; else v = Math.ceil(v);
+  return v;
+}
+function pbTwoInfo() {
+  const b = pbOpt(pb.listing_type2, pb.campaign2), p2 = Number($('pbPrice2').value) || 0;
+  $('pbTwoInfo').textContent = b && p2 && b.pct != null ? `ML te cobra aprox. ${money(Math.round(p2 * b.pct / 100 + (b.fixed || 0)))} en esta versión` : '';
+}
+$('pbTwo').onchange = () => { $('pbTwoBox').hidden = !$('pbTwo').checked; pbRenderType2(); if ($('pbTwo').checked && !$('pbPrice2').value) { const v = pbEqPrice(); $('pbPrice2').value = v || $('pbPrice').value || ''; pbTwoInfo(); } };
+$('pbType2').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; pb.listing_type2 = b.dataset.t; pb.campaign2 = b.dataset.c || 'no-campaign'; pbRenderType2(); if (!pb.p2manual) { const v = pbEqPrice(); if (v) { $('pbPrice2').value = v; pbTwoInfo(); } } };
+$('pbEq2').onclick = () => { const v = pbEqPrice(); if (v) { pb.p2manual = false; $('pbPrice2').value = v; pbTwoInfo(); } };
+$('pbPrice2').oninput = () => { pb.p2manual = true; pbTwoInfo(); };
+$('pbPrice').addEventListener('input', () => { if ($('pbTwo').checked && !pb.p2manual) { const v = pbEqPrice(); if (v) { $('pbPrice2').value = v; pbTwoInfo(); } } });
+$('pbType').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; pb.listing_type = b.dataset.t; pb.campaign = b.dataset.c || 'no-campaign'; $('pbType').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); pbRenderType2(); if ($('pbPrice').value) $('pbRecalc').click(); };
 // Tipos de publicación y planes de cuotas tal cual los devuelve Mercado Libre (cargo por venta, cargo por cuotas y total)
 let pbTypesKey = '';
 async function pbLoadTypes(price) {
@@ -2804,6 +2852,7 @@ async function pbLoadTypes(price) {
   $('pbTypeInfo').textContent = p ? `(las opciones que da Mercado Libre para esta categoría a ${money(p)})` : '(las opciones que da Mercado Libre para esta categoría · poné el precio para ver cuánto cobra cada una)';
   const pc = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
   const groups = [...new Set(r.options.map(o => o.type_name))];
+  pbRenderType2();
   $('pbType').innerHTML = groups.map(g => `<div class="pb-tgroup"><div class="pb-tgname">${esc(g)}</div><div class="pb-types">${r.options.filter(o => o.type_name === g).map(o => `<button data-t="${esc(o.id)}" data-c="${esc(o.campaign)}" class="${o.id === pb.listing_type && o.campaign === pb.campaign ? 'on' : ''}"><b>${esc(o.name || g)}</b>${o.fee_total == null ? `<small class="err-t">${esc(o.error || 'sin datos')}</small>` : p ? `<small>Cargo por venta ${pc(o.meli_pct || o.pct - o.financing_pct)}%${o.financing_pct ? ` + cuotas ${pc(o.financing_pct)}%` : ''}${o.fixed ? ` + ${money(o.fixed)} fijo` : ''}</small><small><b>Te cobra ${money(o.fee_total)} (${pc(o.pct)}%)</b></small>` : ''}</button>`).join('')}</div></div>`).join('');
 }
 async function pbFindCats(auto) {
@@ -3001,9 +3050,17 @@ $('pbGo').onclick = () => {
     const days = del.value === 'days' ? Number($('pbDays').value) : 0;
     const names = accounts.map(id => (pbAccsList.find(a => a.id === id) || {}).nickname || id);
     pbPending = { title: $('pbTitle').value.trim(), category_id: pb.category_id, price: Number($('pbPrice').value), stock: Number($('pbStock').value) || 1, sku: $('pbSku').value.trim().toUpperCase(), listing_type: pb.listing_type, campaign: pb.campaign || 'no-campaign', attributes: attrs, pictures: pb.pictures, uploads: pb.uploads, description: $('pbDesc').value, delivery: del.value, days, accounts, catalog: $('pbCatalog').checked, catalog_product_id: pb.catalog_product_id, usd: pb.src === 'amazon' ? Number($('pbUsd').value) || 0 : 0, weight_kg: pbKg(), gtin, gtin_reason: noGtin ? ($('pbGtinReason').value || '') : '', pkg, attrNames: Object.fromEntries(pb.catAttrs.map(a => [a.id, a.name])) };
+    if ($('pbTwo').checked) {
+      const p2 = Number($('pbPrice2').value) || 0;
+      if (!pb.listing_type2) return err('Elegí el tipo de la <b>segunda publicación</b> (o destildá "Publicar también otra versión").');
+      if (pb.listing_type2 === pb.listing_type && (pb.campaign2 || 'no-campaign') === (pb.campaign || 'no-campaign')) return err('Las dos versiones tienen el mismo tipo: elegí otro para la segunda.');
+      if (!(p2 > 0)) return err('Poné el <b>precio de la segunda publicación</b>.');
+      pbPending.second = { listing_type: pb.listing_type2, campaign: pb.campaign2 || 'no-campaign', price: p2 };
+    }
     $('pbResult').innerHTML = '';
     $('pbConfirm').hidden = false;
     $('pbConfirm').innerHTML = `<b>¿Publicamos?</b><div style="margin:6px 0;line-height:1.7"><b>${esc(pbPending.title)}</b><br>Precio ${money(pbPending.price)} · Stock ${pbPending.stock} · ${(() => { const o = (pb.types || []).find(x => x.id === pb.listing_type && x.campaign === (pb.campaign || 'no-campaign')); return o ? esc(o.type_name + (o.name ? ' · ' + o.name : '')) : (pb.listing_type === 'gold_pro' ? 'Premium' : 'Clásica'); })()}<br>Entrega: <b>${days ? `A PLAZO, ${days} días desde la compra` : 'INMEDIATA'}</b><br>Cuentas: <b>${esc(names.join(', '))}</b></div>${missing.length ? `<div style="color:#d97706;font-size:13px">⚠️ Faltan datos obligatorios de la ficha: ${esc(missing.map(a => a.name).join(', '))}. Mercado Libre puede rechazarla.</div>` : ''}<div class="row" style="gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" id="pbNo">Cancelar</button><button class="btn primary" id="pbYes">✅ Sí, publicar</button></div>`;
+    if (pbPending.second) { const o2 = pbOpt(pbPending.second.listing_type, pbPending.second.campaign); $('pbConfirm').querySelector('div').insertAdjacentHTML('beforeend', `<div style="margin-top:4px;padding:6px 8px;border-radius:8px;background:var(--card-2)">＋ <b>Segunda publicación</b>: ${esc(o2 ? o2.type_name + (o2.name ? ' · ' + o2.name : '') : pbPending.second.listing_type)} a <b>${money(pbPending.second.price)}</b> (mismo stock, fotos y ficha)</div>`); }
     $('pbConfirm').scrollIntoView({ behavior: 'smooth', block: 'center' });
     $('pbNo').onclick = () => { $('pbConfirm').hidden = true; pbPending = null; };
     $('pbYes').onclick = pbDoPublish;
@@ -3016,11 +3073,20 @@ async function pbDoPublish() {
   $('pbResult').innerHTML = `<div class="pb-res">⏳ Publicando en ${body.accounts.length} ${body.accounts.length === 1 ? 'cuenta' : 'cuentas'}… no cierres la página.</div>`;
   $('pbResult').scrollIntoView({ behavior: 'smooth', block: 'center' });
   let r;
+  const second = body.second; delete body.second;
+  const tName = (t, c) => { const o = pbOpt(t, c); return o ? (o.name || o.type_name) : t; };
   try { r = await lsPost('/api/publish', body); } catch (e) { r = { ok: false, error: e.message }; }
+  if (second) {
+    if (r.results) r.results.forEach(x => { x.account = `${x.account} · ${tName(body.listing_type, body.campaign)}`; });
+    $('pbResult').innerHTML = `<div class="pb-res">⏳ Publicando la segunda versión (${esc(tName(second.listing_type, second.campaign))})…</div>`;
+    let r2; try { r2 = await lsPost('/api/publish', { ...body, listing_type: second.listing_type, campaign: second.campaign, price: second.price }); } catch (e) { r2 = { ok: false, error: e.message }; }
+    const res2 = r2.results ? r2.results.map(x => ({ ...x, account: `${x.account} · ${tName(second.listing_type, second.campaign)}` })) : body.accounts.map(id => ({ ok: false, account: `${(pbAccsList.find(a => a.id === id) || {}).nickname || id} · ${tName(second.listing_type, second.campaign)}`, error: r2.error || 'Error desconocido' }));
+    r = r.results ? { ...r, two: true, results: r.results.concat(res2) } : { results: body.accounts.map(id => ({ ok: false, account: `${(pbAccsList.find(a => a.id === id) || {}).nickname || id} · ${tName(body.listing_type, body.campaign)}`, error: r.error || 'Error desconocido' })).concat(res2), two: true };
+  }
   $('pbGo').disabled = false; $('pbAccs').onchange();
   if (!r.results) { $('pbResult').innerHTML = `<div class="pb-res bad">❌ <b>No se publicó.</b> ${esc(r.error || 'Error desconocido')}<div class="muted" style="font-size:12.5px;margin-top:4px">Si dice "Sin conexión", fijate en "Últimas publicaciones" (abajo) o en Mercado Libre si igual se creó antes de volver a intentar.</div></div>`; pbHist(); return; }
   const okN = r.results.filter(x => x.ok).length, bad = r.results.filter(x => !x.ok);
-  $('pbResult').innerHTML = `<div class="pb-res ${bad.length ? (okN ? 'warn' : 'bad') : 'good'}">${okN ? `<b>✅ ${okN === 1 ? 'Publicada con éxito' : `Publicada con éxito en ${okN} cuentas`}</b>` : '<b>❌ No se pudo publicar</b>'}
+  $('pbResult').innerHTML = `<div class="pb-res ${bad.length ? (okN ? 'warn' : 'bad') : 'good'}">${okN ? `<b>✅ ${okN === 1 ? 'Publicada con éxito' : (r.two ? `${okN} publicaciones creadas con éxito` : `Publicada con éxito en ${okN} cuentas`)}</b>` : '<b>❌ No se pudo publicar</b>'}
     ${r.results.map(x => x.ok ? `<div style="margin-top:6px">✅ <b>${esc(x.account)}</b>: número de publicación <b style="font-size:15px">${esc(x.id)}</b> · <a class="lnk" href="${esc(x.link)}" target="_blank" rel="noopener">Ver en Mercado Libre ↗</a>${x.status && x.status !== 'active' ? ` <span style="color:#d97706">(estado: ${esc(x.status === 'paused' ? 'pausada' : x.status === 'under_review' ? 'en revisión de ML' : x.status)})</span>` : ''}${x.warning ? `<div style="color:#d97706;font-size:12.5px">⚠️ ${esc(x.warning)}</div>` : ''}</div>` : `<div style="margin-top:6px">❌ <b>${esc(x.account || x.account_id)}</b>: ${esc(x.error)}</div>`).join('')}</div>`;
   $('pbResult').scrollIntoView({ behavior: 'smooth', block: 'center' });
   pbHist();
@@ -4553,6 +4619,7 @@ function cpRender() {
 }
 $('cpFrom').onchange = () => { cpSel.clear(); cpEdit = {}; cpRenderTo(); cpLoadItems(); };
 $('cpTo').onchange = () => cpLoadItems();
+$('cpType2').onchange = () => { $('cpPct2Box').hidden = !$('cpType2').value; };
 $('cpQ').oninput = cpRender; $('cpPct').onchange = () => { for (const k in cpEdit) delete cpEdit[k].price; cpRender(); };
 $('cpF').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; cpF = b.dataset.f; $('cpF').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cpRender(); };
 $('cpAll').onchange = () => { for (const x of cpVisible()) $('cpAll').checked ? cpSel.add(x.id) : cpSel.delete(x.id); cpRender(); };
@@ -4565,8 +4632,8 @@ $('cpGo').onclick = async () => {
   const to = cpTo(), items = cpItems.filter(x => cpSel.has(x.id)).map(x => ({ id: x.id, title: x.title, price: cpNewPrice(x), stock: cpNewStock(x) }));
   const names = cpAccs.filter(a => to.includes(String(a.user_id))).map(a => a.nickname).join(', ');
   const dup = cpItems.filter(x => cpSel.has(x.id) && x.exists.length).length;
-  if (!confirm(`Se van a publicar ${items.length * to.length} publicaciones nuevas en ${names}.${dup ? `\n\nOjo: ${dup} ya existen en alguna cuenta de destino y quedarían repetidas.` : ''}\n\n¿Seguimos?`)) return;
-  const r = await lsPost('/api/copy/start', { from: $('cpFrom').value, to, items, listing_type: $('cpType').value });
+  if (!confirm(`Se van a publicar ${items.length * to.length * ($('cpType2').value ? 2 : 1)} publicaciones nuevas${$('cpType2').value ? ' (cada producto en 2 versiones)' : ''} en ${names}.${dup ? `\n\nOjo: ${dup} ya existen en alguna cuenta de destino y quedarían repetidas.` : ''}\n\n¿Seguimos?`)) return;
+  const r = await lsPost('/api/copy/start', { from: $('cpFrom').value, to, items, listing_type: $('cpType').value, second: $('cpType2').value ? { listing_type: $('cpType2').value, pct: $('cpPct2').value } : null });
   if (!r.ok) { alert(r.error); return; }
   cpSel.clear(); cpRenderJob(r.job); cpRun();
 };
