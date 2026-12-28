@@ -4598,10 +4598,10 @@ function dpGroups() {
   const shippedToday = (r) => r.shipped_at && dpDay(r.shipped_at) === t;
   return {
     miss: R.filter(r => shippedToday(r) && !r.scanned_at),
-    pend: R.filter(r => r.status === 'ready_to_ship' && !r.scanned_at),
-    stuck: R.filter(r => r.status === 'ready_to_ship' && r.scanned_at),
+    pend: R.filter(r => r.status === 'ready_to_ship' && !r.shipped_at && !r.scanned_at),
+    stuck: R.filter(r => r.status === 'ready_to_ship' && !r.shipped_at && r.scanned_at),
     ok: R.filter(r => shippedToday(r) && r.scanned_at),
-    all: R.filter(r => shippedToday(r) || r.status === 'ready_to_ship' || dpDay(r.scanned_at) === t),
+    all: R.filter(r => shippedToday(r) || (r.status === 'ready_to_ship' && !r.shipped_at) || dpDay(r.scanned_at) === t),
   };
 }
 async function loadDispatch(force) {
@@ -4617,20 +4617,20 @@ async function loadDispatch(force) {
   if (d.running || !d.at) dpTimer = setTimeout(() => { if (!$('viewDispatch').hidden) loadDispatch(); }, 8000);
 }
 function dpRender() {
-  const g = dpGroups(), late = g.pend.filter(r => r.deadline && new Date(r.deadline) < new Date());
+  const g = dpGroups(), late = g.pend.concat(g.stuck).filter(r => r.deadline && new Date(r.deadline) < new Date());
   const card = (n, t, col, tab) => `<div class="card" data-dptab="${tab}" style="flex:1;min-width:170px;padding:12px 14px;cursor:pointer;margin:0;${dpTab === tab ? 'outline:2px solid var(--brand)' : ''}"><div style="font-size:28px;font-weight:800;color:${col}">${n}</div><div class="muted" style="font-size:13px">${t}</div></div>`;
   $('dpCards').innerHTML = card(g.miss.length, 'salieron hoy y faltan escanear', g.miss.length ? '#ff7b72' : 'var(--text)', 'miss') + card(g.pend.length, `por despachar${late.length ? ' · ' + late.length + ' pasados de hora' : ''}`, late.length ? '#ff7b72' : g.pend.length ? '#f2b84b' : 'var(--text)', 'pend') + card(g.stuck.length, 'escaneados que ML sigue viendo sin despachar', g.stuck.length ? '#f2b84b' : 'var(--text)', 'stuck') + card(g.ok.length, 'despachados hoy y escaneados', '#56d364', 'all');
   document.querySelectorAll('#dpTab button').forEach(b => b.classList.toggle('on', b.dataset.t === dpTab));
   const q = $('dpQ').value.trim().toLowerCase(), ty = $('dpType').value, ac = $('dpAcc').value;
   const list = (g[dpTab] || []).filter(r => (!ac || r.account === ac) && (!ty || (ty === 'me' ? r.type !== 'self_service' : r.type === ty)) && (!q || [r.buyer, r.items, r.shipment_id, r.order_id, r.city].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => String(a.deadline || a.shipped_at).localeCompare(String(b.deadline || b.shipped_at)));
-  const stCol = (r) => r.status === 'shipped' || r.status === 'delivered' ? '#56d364' : r.status === 'ready_to_ship' ? '#f2b84b' : r.status === 'not_delivered' || r.status === 'cancelled' ? '#ff7b72' : 'var(--text)';
+  const stCol = (r) => r.status === 'shipped' || r.status === 'delivered' || r.shipped_at ? '#56d364' : r.status === 'ready_to_ship' ? '#f2b84b' : r.status === 'not_delivered' || r.status === 'cancelled' ? '#ff7b72' : 'var(--text)';
   $('dpRows').innerHTML = list.map(r => {
-    const over = r.status === 'ready_to_ship' && r.deadline && new Date(r.deadline) < new Date();
+    const over = r.status === 'ready_to_ship' && !r.shipped_at && r.deadline && new Date(r.deadline) < new Date();
     return `<tr><td>${esc(r.account)}</td><td style="white-space:nowrap">${esc(r.type_label)}</td>
     <td style="max-width:340px"><b>${esc(r.buyer)}</b> <span class="muted" style="font-size:12px">· envío ${esc(r.shipment_id)}</span><div style="font-size:12.5px">${esc(r.items)}</div><div class="muted" style="font-size:12px">${esc([r.city, r.state].filter(Boolean).join(', '))}</div></td>
-    <td><b style="color:${stCol(r)}">${esc(r.label)}</b>${r.shipped_at ? `<div class="muted" style="font-size:12px">salió ${dpTime(r.shipped_at)}</div>` : ''}${r.delivered_at ? `<div class="muted" style="font-size:12px">entregado ${dpTime(r.delivered_at)}</div>` : ''}</td>
-    <td style="white-space:nowrap">${r.status === 'ready_to_ship' && r.deadline ? `<span style="color:${over ? '#ff7b72' : 'inherit'};font-weight:${over ? 700 : 400}">${dpTime(r.deadline)}${over ? ' · pasado' : ''}</span>` : '<span class="muted">—</span>'}</td>
+    <td><b style="color:${stCol(r)}">${esc(r.label)}</b>${r.shipped_at ? `<div class="muted" style="font-size:12px">despachado ${dpTime(r.shipped_at)}</div>` : ''}${r.delivered_at ? `<div class="muted" style="font-size:12px">entregado ${dpTime(r.delivered_at)}</div>` : ''}</td>
+    <td style="white-space:nowrap">${r.status === 'ready_to_ship' && !r.shipped_at && r.deadline ? `<span style="color:${over ? '#ff7b72' : 'inherit'};font-weight:${over ? 700 : 400}">${dpTime(r.deadline)}${over ? ' · pasado' : ''}</span>` : '<span class="muted">—</span>'}</td>
     <td style="white-space:nowrap">${r.scanned_at ? `✓ ${dpTime(r.scanned_at)}` : '<span style="color:#ff7b72;font-weight:700">No</span>'}</td>
     <td>${r.scanned_at ? '' : `<button class="btn small" data-dpscan="${esc(r.shipment_id)}" data-acc="${esc(r.account_id)}" title="Lo carga en Envíos Flex como si lo hubieras escaneado">＋ Marcar escaneado</button>`}</td></tr>`;
   }).join('') || `<tr><td colspan="7" class="muted" style="padding:24px;text-align:center">${dpData.at ? ({ miss: 'No falta escanear ninguno de los que salieron hoy.', pend: 'No queda nada por despachar.', stuck: 'Todos los escaneados ya figuran despachados.', all: 'No hay envíos hoy.' })[dpTab] : 'Consultando Mercado Libre por primera vez…'}</td></tr>`;
