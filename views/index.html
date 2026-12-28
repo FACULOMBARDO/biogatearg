@@ -2812,7 +2812,7 @@ function pbRenderType2() {
   if (!pb.listing_type2) {
     // Por defecto: si la primera es sin cuotas, la de 3 cuotas; si no, la sin cuotas.
     const first = pbOpt(pb.listing_type, pb.campaign);
-    const d = (first && first.financing_pct) ? list.find(o => !o.financing_pct) : (list.find(o => /3/.test(o.name || '') && o.financing_pct) || list.find(o => o.financing_pct));
+    const d = (first && first.financing_pct) ? list.find(o => !o.financing_pct) : (list.find(o => o.campaign === '3x_campaign') || list.find(o => o.id === 'gold_pro' && /\b3 cuotas (al mismo precio|sin inter)/i.test(o.name || '')) || list.find(o => o.id === 'gold_pro'));
     if (d) { pb.listing_type2 = d.id; pb.campaign2 = d.campaign; }
   }
   const groups = [...new Set(list.map(o => o.type_name))];
