@@ -339,6 +339,8 @@ app.post('/api/webcat/price/plan', async (req, res) => { try { const b = req.bod
 app.post('/api/webcat/price/apply', wcWrap(req => webcat.priceStart((req.body || {}).token)));
 app.get('/api/webcat/price/status', (req, res) => res.json({ ok: true, job: webcat.priceStatus() }));
 app.post('/api/webcat/price/undo', wcWrap(() => webcat.priceUndo()));
+app.post('/api/webcat/sale', wcWrap(req => webcat.saleSet((req.body || {}).ids, (req.body || {}).pct)));
+app.post('/api/webcat/sale/undo', wcWrap(() => webcat.saleUndo()));
 app.get('/api/webcat/social', (req, res) => res.json({ ok: true, items: require('./lib/social').feed() }));
 app.post('/api/webcat/together/push', wcWrap(() => require('./lib/together').push()));
 app.get('/api/webcat/together', wcWrap(async () => require('./lib/together').build()));
