@@ -3072,7 +3072,7 @@ $('pbGo').onclick = () => {
     const days = del.value === 'days' ? Number($('pbDays').value) : 0;
     const warType = $('pbWarType').value, warN = Number($('pbWarN').value) || 0;
     if (warType !== '6150835' && !(warN > 0)) return err('Poné el <b>tiempo de garantía</b> (por ejemplo 6 meses), o elegí "Sin garantía".');
-    const warranty = { type: warType, time: warType === '6150835' ? '' : `${warN} ${warN === 1 ? $('pbWarU').value.replace('meses', 'mes').replace('años', 'año').replace('días', 'día') : $('pbWarU').value}` };
+    const warranty = { type: warType, time: warType === '6150835' ? '' : `${warN} ${$('pbWarU').value}` };
     const pickup = $('pbPickup').value === 'si';
     if (pb.pictures.length + pb.uploads.length > 10) return err('Mercado Libre acepta hasta <b>10 fotos</b>: sacá alguna.');
     const names = accounts.map(id => (pbAccsList.find(a => a.id === id) || {}).nickname || id);
