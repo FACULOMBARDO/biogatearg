@@ -437,7 +437,7 @@
     <select id="dpAcc"><option value="">Todas las cuentas</option></select>
     <input type="search" id="dpQ" placeholder="Buscar comprador, producto o envío…" style="flex:1;max-width:260px">
   </div><div id="dpInfo" class="muted" style="font-size:12.5px;margin-top:8px"></div></div>
-  <div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table"><thead><tr><th>Cuenta</th><th>Tipo</th><th>Comprador y producto</th><th>Estado en Mercado Libre</th><th>Límite despacho</th><th>Escaneado</th><th></th></tr></thead><tbody id="dpRows"></tbody></table></div></div>
+  <div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table"><thead><tr><th>Cuenta</th><th>Tipo</th><th>Comprador y producto</th><th>Estado en Mercado Libre</th><th>Despachado <span class="muted" style="font-weight:400">(hora que lo escaneó el centro / ML)</span></th><th>Escaneado en el panel</th><th>Límite despacho</th><th></th></tr></thead><tbody id="dpRows"></tbody></table></div></div>
 </section>
 <section id="viewManual" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
@@ -4675,7 +4675,7 @@ async function loadDispatch(force) {
   if (force) { $('dpCheck').disabled = true; $('dpCheck').textContent = 'Consultando Mercado Libre…'; }
   const d = await (await fetch('/api/dispatch' + (force ? '/check' : ''), force ? { method: 'POST' } : {})).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
   $('dpCheck').disabled = false; $('dpCheck').textContent = '↻ Actualizar estados';
-  if (!d.ok) { $('dpRows').innerHTML = `<tr><td colspan="7" class="err-t" style="padding:16px">${esc(d.error)}</td></tr>`; return; }
+  if (!d.ok) { $('dpRows').innerHTML = `<tr><td colspan="8" class="err-t" style="padding:16px">${esc(d.error)}</td></tr>`; return; }
   dpData = d;
   const accs = [...new Set(d.rows.map(r => r.account))].sort(), cur = $('dpAcc').value;
   $('dpAcc').innerHTML = '<option value="">Todas las cuentas</option>' + accs.map(a => `<option${a === cur ? ' selected' : ''}>${esc(a)}</option>`).join('');
@@ -4696,11 +4696,12 @@ function dpRender() {
     const over = r.status === 'ready_to_ship' && !r.shipped_at && r.deadline && new Date(r.deadline) < new Date();
     return `<tr><td>${esc(r.account)}</td><td style="white-space:nowrap">${esc(r.type_label)}</td>
     <td style="max-width:340px"><b>${esc(r.buyer)}</b> <span class="muted" style="font-size:12px">· envío ${esc(r.shipment_id)}</span><div style="font-size:12.5px">${esc(r.items)}</div><div class="muted" style="font-size:12px">${esc([r.city, r.state].filter(Boolean).join(', '))}</div></td>
-    <td><b style="color:${stCol(r)}">${esc(r.label)}</b>${r.shipped_at ? `<div class="muted" style="font-size:12px">despachado ${dpTime(r.shipped_at)}</div>` : ''}${r.delivered_at ? `<div class="muted" style="font-size:12px">entregado ${dpTime(r.delivered_at)}</div>` : ''}</td>
-    <td style="white-space:nowrap">${r.status === 'ready_to_ship' && !r.shipped_at && r.deadline ? `<span style="color:${over ? '#ff7b72' : 'inherit'};font-weight:${over ? 700 : 400}">${dpTime(r.deadline)}${over ? ' · pasado' : ''}</span>` : '<span class="muted">—</span>'}</td>
+    <td><b style="color:${stCol(r)}">${esc(r.label)}</b>${r.delivered_at ? `<div class="muted" style="font-size:12px">entregado ${dpTime(r.delivered_at)}</div>` : ''}</td>
+    <td style="white-space:nowrap">${r.shipped_at ? `<b style="color:#56d364">${dpTime(r.shipped_at)}</b>` : '<span class="muted">Todavía no</span>'}</td>
     <td style="white-space:nowrap">${r.scanned_at ? `✓ ${dpTime(r.scanned_at)}` : '<span style="color:#ff7b72;font-weight:700">No</span>'}</td>
+    <td style="white-space:nowrap">${r.status === 'ready_to_ship' && !r.shipped_at && r.deadline ? `<span style="color:${over ? '#ff7b72' : 'inherit'};font-weight:${over ? 700 : 400}">${dpTime(r.deadline)}${over ? ' · pasado' : ''}</span>` : '<span class="muted">—</span>'}</td>
     <td>${r.scanned_at ? '' : `<button class="btn small" data-dpscan="${esc(r.shipment_id)}" data-acc="${esc(r.account_id)}" title="Lo carga en Envíos Flex como si lo hubieras escaneado">＋ Marcar escaneado</button>`}</td></tr>`;
-  }).join('') || `<tr><td colspan="7" class="muted" style="padding:24px;text-align:center">${dpData.at ? ({ miss: 'No falta escanear ninguno de los que salieron hoy.', pend: 'No queda nada por despachar.', stuck: 'Todos los escaneados ya figuran despachados.', all: 'No hay envíos hoy.' })[dpTab] : 'Consultando Mercado Libre por primera vez…'}</td></tr>`;
+  }).join('') || `<tr><td colspan="8" class="muted" style="padding:24px;text-align:center">${dpData.at ? ({ miss: 'No falta escanear ninguno de los que salieron hoy.', pend: 'No queda nada por despachar.', stuck: 'Todos los escaneados ya figuran despachados.', all: 'No hay envíos hoy.' })[dpTab] : 'Consultando Mercado Libre por primera vez…'}</td></tr>`;
   $('dpInfo').textContent = dpData.at ? `Estados de Mercado Libre al ${dpTime(dpData.at)} · se actualiza solo cada 10 minutos${dpData.running ? ' · actualizando ahora…' : ''}${(dpData.errors || []).length ? ' · ' + dpData.errors.join(' · ') : ''}` : 'Consultando…';
 }
 $('dpCheck').onclick = () => loadDispatch(true);
