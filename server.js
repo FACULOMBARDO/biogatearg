@@ -1003,6 +1003,19 @@ app.get('/api/publish/amazon-cost', (req, res) => res.json({ ok: true, ...publis
 app.get('/api/publish/market', lsWrap(req => publish.market(req.query.q)));
 app.post('/api/publish/ai', lsWrap(req => require('./lib/ai').listingText(req.body || {})));
 app.post('/api/publish', lsWrap(req => publish.publish(req.body || {})));
+app.post('/api/publish/validate', lsWrap(req => publish.validateOnly(req.body || {})));
+// Foto de una variante: se guarda como archivo público y Mercado Libre la baja de ese link al publicar.
+app.post('/api/publish/photo', async (req, res) => {
+  try {
+    const m = String((req.body || {}).data || '').match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+    if (!m) throw new Error('La foto no se pudo leer.');
+    const buf = Buffer.from(m[2], 'base64');
+    if (buf.length > 4e6) throw new Error('La foto pesa mucho.');
+    if (!files.BLOB) throw new Error('Las fotos de variantes se suben solo en el panel de Vercel.');
+    const ref = await files.put(`publicar/${crypto.randomBytes(8).toString('hex')}.${m[1].split('/')[1].replace('jpeg', 'jpg')}`, buf, m[1]);
+    res.json({ ok: true, url: ref.url });
+  } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
 app.get('/api/publish/history', (req, res) => res.json({ ok: true, items: publish.history() }));
 app.get('/api/publish/accounts', (req, res) => res.json({ ok: true, accounts: store.getAccounts().map(a => ({ id: String(a.user_id), nickname: a.nickname || String(a.user_id), disabled: !!a.needs_reconnect, tuyo: require('./lib/tuyo').isTuyo(a.user_id) })) }));
 
