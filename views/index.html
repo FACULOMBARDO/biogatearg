@@ -1010,6 +1010,11 @@
       <div style="margin-top:8px;font-size:14px"><b style="color:var(--err)">¿Cómo se entrega?</b> (obligatorio)
         <div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px"><label style="display:flex;gap:6px;align-items:center"><input type="radio" name="pbDel" value="now" style="width:auto"> Entrega inmediata (tengo stock)</label>
         <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="pbDel" value="days" style="width:auto"> A plazo: <input type="number" id="pbDays" value="20" min="1" max="45" style="width:70px"> días desde la compra</label></div></div>
+      <div class="row" style="gap:14px;flex-wrap:wrap;margin-top:12px;align-items:flex-end">
+        <label class="fld" style="margin:0;width:190px"><span>Garantía</span><select id="pbWarType"><option value="2230280">Garantía del vendedor</option><option value="2230279">Garantía de fábrica</option><option value="6150835">Sin garantía</option></select></label>
+        <label class="fld" style="margin:0;width:200px" id="pbWarTimeBox"><span>Tiempo de garantía</span><span class="row" style="gap:6px"><input type="number" id="pbWarN" min="1" max="120" placeholder="Ej.: 6" style="width:80px"><select id="pbWarU" style="width:100px"><option value="días">días</option><option value="meses" selected>meses</option><option value="años">años</option></select></span></label>
+        <label class="fld" style="margin:0;width:170px"><span>Retiro en persona</span><select id="pbPickup"><option value="no">No</option><option value="si">Sí</option></select></label>
+      </div>
       <div style="margin-top:12px;font-size:14px"><b>Cuentas</b> <a href="#" class="lnk" id="pbAccAll" style="font-size:12.5px">todas</a> · <a href="#" class="lnk" id="pbAccNone" style="font-size:12.5px">ninguna</a><div class="row" id="pbAccs" style="gap:12px;flex-wrap:wrap;margin-top:6px"></div></div>
       <div id="pbDupWarn" class="muted" style="font-size:12.5px;margin-top:8px" hidden>⚠️ Publicar el mismo producto en varias cuentas va contra las reglas de Mercado Libre (publicaciones repetidas): pueden pausarlas o sancionar las cuentas. La decisión es tuya.</div>
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" id="pbGo">Publicar</button></div>
@@ -2607,6 +2612,19 @@ function ldDesc() {
     if (r.ok) { ld.data.description = $('ldDescTxt').value; ld.descDraft = null; }
   };
 }
+// Fotos para publicar: más livianas para que entren hasta 10 en un solo envío (~380 KB cada una como máximo).
+async function pbCompress(file) {
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
+  let out = null;
+  for (const [max, q] of [[1400, 0.85], [1400, 0.75], [1200, 0.72], [1000, 0.7], [900, 0.65]]) {
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    out = { data: c.toDataURL('image/jpeg', q), w: c.width, h: c.height };
+    if (out.data.length <= 380e3) break;
+  }
+  return out;
+}
 async function ldCompress(file) {
   const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
   const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
@@ -2803,6 +2821,7 @@ async function pbLoadSource(pageHtml) {
   if (pb.category_id) pbSetCat(pb.category_id); else { $('pbCatName').textContent = 'Sin elegir'; $('pbAttrs').innerHTML = '<span class="muted">Elegí la categoría para ver los datos.</span>'; if (pb.title) { $('pbCatQ').value = pb.title; pbFindCats(true); } }
   if (pb.title) { $('pbMktQ').value = pb.title.split(' ').slice(0, 7).join(' '); pbMarket(); }
 }
+$('pbWarType').onchange = () => { $('pbWarTimeBox').hidden = $('pbWarType').value === '6150835'; };
 $('pbNoGtin').onchange = () => { const on = $('pbNoGtin').checked; $('pbGtinReason').hidden = !on || !$('pbGtinReason').options.length; $('pbGtin').disabled = on; if (on) $('pbGtin').value = ''; };
 function pbTitleN() { $('pbTitleN').textContent = `(${$('pbTitle').value.length}/60)`; }
 $('pbTitle').oninput = pbTitleN;
@@ -2935,7 +2954,7 @@ function pbRenderPics() {
   const move = (i, d) => { const nu = pb.pictures.length; if (i < nu && i + d < nu && i + d >= 0) { [pb.pictures[i], pb.pictures[i + d]] = [pb.pictures[i + d], pb.pictures[i]]; } else if (i >= nu && i + d >= nu && i + d < nu + pb.uploads.length) { const a = i - nu, b = a + d; [pb.uploads[a], pb.uploads[b]] = [pb.uploads[b], pb.uploads[a]]; } pbRenderPics(); };
   $('pbPics').querySelectorAll('[data-pbm]').forEach(b => b.onclick = () => move(+b.dataset.pbm, +b.dataset.d));
   $('pbPics').querySelectorAll('[data-pbdel]').forEach(b => b.onclick = () => { const i = +b.dataset.pbdel; if (i < pb.pictures.length) pb.pictures.splice(i, 1); else pb.uploads.splice(i - pb.pictures.length, 1); pbRenderPics(); });
-  $('pbPicAdd').onchange = async (e) => { for (const f of [...e.target.files].slice(0, 10)) { try { const c = await ldCompress(f); pb.uploads.push({ ref: Math.random().toString(36).slice(2, 8), name: f.name.replace(/\.\w+$/, '') + '.jpg', data: c.data }); } catch { /* nada */ } } pbRenderPics(); };
+  $('pbPicAdd').onchange = async (e) => { for (const f of [...e.target.files].slice(0, Math.max(0, 10 - pb.pictures.length - pb.uploads.length))) { try { const c = await pbCompress(f); pb.uploads.push({ ref: Math.random().toString(36).slice(2, 8), name: f.name.replace(/\.\w+$/, '') + '.jpg', data: c.data }); } catch { /* nada */ } } pbRenderPics(); };
   $('pbPicUrlBtn').onclick = () => { const u = $('pbPicUrl').value.trim(); if (/^https?:\/\//.test(u)) { pb.pictures.push(u); pbRenderPics(); } };
 }
 $('pbAi').onclick = async () => {
@@ -3038,7 +3057,7 @@ $('pbGo').onclick = () => {
     if (!pb.category_id) return err('Falta elegir la categoría.');
     if (!(Number($('pbPrice').value) > 0)) return err('Falta el precio.');
     if (!pb.pictures.length && !pb.uploads.length) return err('Agregá al menos una foto.');
-    if (pb.uploads.reduce((n, u) => n + u.data.length, 0) > 3.5e6) return err('Las fotos subidas pesan mucho juntas: dejá hasta 4.');
+    if (pb.uploads.reduce((n, u) => n + u.data.length, 0) > 4.1e6) return err('Las fotos subidas pesan mucho juntas: sacá alguna o subilas más chicas.');
     const gtin = $('pbGtin').value.replace(/\D/g, ''), noGtin = $('pbNoGtin').checked;
     if (gtin && !(gtin.length >= 8 && gtin.length <= 14)) return err('El código universal tiene que tener entre 8 y 14 números.');
     if (pb.catGtin && !gtin && !noGtin) return err('Mercado Libre pide el <b>código universal</b> (EAN/UPC) para esta categoría. Cargalo o tildá "El producto no tiene código universal".');
@@ -3051,8 +3070,13 @@ $('pbGo').onclick = () => {
     const attrs = pbCollectAttrs();
     const missing = pb.catAttrs.filter(a => a.required).filter(a => !attrs.some(x => x.id === a.id));
     const days = del.value === 'days' ? Number($('pbDays').value) : 0;
+    const warType = $('pbWarType').value, warN = Number($('pbWarN').value) || 0;
+    if (warType !== '6150835' && !(warN > 0)) return err('Poné el <b>tiempo de garantía</b> (por ejemplo 6 meses), o elegí "Sin garantía".');
+    const warranty = { type: warType, time: warType === '6150835' ? '' : `${warN} ${warN === 1 ? $('pbWarU').value.replace('meses', 'mes').replace('años', 'año').replace('días', 'día') : $('pbWarU').value}` };
+    const pickup = $('pbPickup').value === 'si';
+    if (pb.pictures.length + pb.uploads.length > 10) return err('Mercado Libre acepta hasta <b>10 fotos</b>: sacá alguna.');
     const names = accounts.map(id => (pbAccsList.find(a => a.id === id) || {}).nickname || id);
-    pbPending = { title: $('pbTitle').value.trim(), category_id: pb.category_id, price: Number($('pbPrice').value), stock: Number($('pbStock').value) || 1, sku: $('pbSku').value.trim().toUpperCase(), listing_type: pb.listing_type, campaign: pb.campaign || 'no-campaign', attributes: attrs, pictures: pb.pictures, uploads: pb.uploads, description: $('pbDesc').value, delivery: del.value, days, accounts, catalog: $('pbCatalog').checked, catalog_product_id: pb.catalog_product_id, usd: pb.src === 'amazon' ? Number($('pbUsd').value) || 0 : 0, weight_kg: pbKg(), gtin, gtin_reason: noGtin ? ($('pbGtinReason').value || '') : '', pkg, attrNames: Object.fromEntries(pb.catAttrs.map(a => [a.id, a.name])) };
+    pbPending = { title: $('pbTitle').value.trim(), category_id: pb.category_id, price: Number($('pbPrice').value), stock: Number($('pbStock').value) || 1, sku: $('pbSku').value.trim().toUpperCase(), listing_type: pb.listing_type, campaign: pb.campaign || 'no-campaign', attributes: attrs, pictures: pb.pictures, uploads: pb.uploads, description: $('pbDesc').value, delivery: del.value, days, accounts, catalog: $('pbCatalog').checked, catalog_product_id: pb.catalog_product_id, usd: pb.src === 'amazon' ? Number($('pbUsd').value) || 0 : 0, weight_kg: pbKg(), gtin, gtin_reason: noGtin ? ($('pbGtinReason').value || '') : '', pkg, attrNames: Object.fromEntries(pb.catAttrs.map(a => [a.id, a.name])), warranty, pickup };
     if ($('pbTwo').checked) {
       const p2 = Number($('pbPrice2').value) || 0;
       if (!pb.listing_type2) return err('Elegí el tipo de la <b>segunda publicación</b> (o destildá "Publicar también otra versión").');
