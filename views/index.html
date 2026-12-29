@@ -522,7 +522,8 @@
     </details>
     <details style="margin-top:6px"><summary class="lnk" style="cursor:pointer;font-size:13px">Horario laboral y avisos</summary>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px">De <input type="number" id="qtFrom" min="0" max="23" style="width:64px"> a <input type="number" id="qtTo" min="1" max="24" style="width:64px"> hs
-        <span id="qtDaysPick" class="row" style="gap:4px"></span><button class="btn small" id="qtSave">Guardar horario</button><span id="qtMsg"></span></div>
+        <span id="qtDaysPick" class="row" style="gap:4px"></span></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px;align-items:center">Días no laborables (fiestas, feriados): <input type="text" id="qtOff" placeholder="24/12, 25/12, 31/12/2026, 1/1/2027" style="flex:1;min-width:240px;max-width:460px"> <button class="btn small" id="qtSave">Guardar horario</button><span id="qtMsg"></span></div>
       <div class="muted" style="font-size:12.5px;margin-top:10px;line-height:1.6">🔔 <b>Aviso a los 5 minutos:</b> si una pregunta lleva 5 minutos sin responder, llega una notificación a las compus y celulares donde tocaste "Activar notificaciones". Con el panel abierto en cualquier lado, el aviso sale solo.
       Para que avise también con el panel <b>cerrado en todos lados</b>, creá una tarea gratis en <a class="lnk" href="https://cron-job.org" target="_blank" rel="noopener">cron-job.org</a> que abra cada 1 minuto este link (no lo compartas): <code class="qs-code" id="qtCron">…</code> <button class="btn small" id="qtCronCopy">Copiar</button></div>
     </details>
@@ -5413,13 +5414,14 @@ async function loadQStats() {
   const h = d.hours, hs = (v) => String(v).replace('.5', ':30');
   const dn = h.days.length === 5 && [1, 2, 3, 4, 5].every(x => h.days.includes(x)) ? 'lunes a viernes' : h.days.map(x => DOWN[x].slice(0, 3).toLowerCase()).join(', ');
   const tile = (k, g, sub) => `<div class="stat"><div class="k">${k}</div><div class="v">${qtFmt(g.avg_min)}</div><div class="sub">${g.answered} respondidas${g.median_min != null ? ` · mediana ${qtFmt(g.median_min)}` : ''}${g.within_1h != null ? ` · ${g.within_1h}% en 1 h` : ''}${sub ? '<br>' + sub : ''}</div></div>`;
-  $('qtStats').innerHTML = tile('Promedio general', d.total) + tile(`🕘 En horario laboral`, d.work, `${dn}, ${hs(h.from)} a ${hs(h.to)} hs`) + tile('🌙 Fuera de horario', d.off, 'noches, fines de semana y feriados')
+  $('qtStats').innerHTML = tile('Promedio general', d.total) + tile(`🕘 En horario laboral`, d.work, `${dn}, ${hs(h.from)} a ${hs(h.to)} hs`) + tile('🌙 Fuera de horario', d.off, `noches, fines de semana y feriados${(h.off_dates || []).length ? ` (${h.off_dates.length} días no laborables)` : ''}`)
     + `<div class="stat"><div class="k">Sin responder ahora</div><div class="v" style="${d.pending ? 'color:var(--err)' : ''}">${d.pending}</div><div class="sub">${d.pending ? `la más vieja espera hace ${qtFmt(d.oldest_min)}` : 'todo al día 🎉'}</div></div>`;
   $('qtNote').textContent = `Tiempo desde que llega la pregunta hasta que se responde (desde el panel o desde Mercado Libre) · ${d.label} · ${d.total.questions} preguntas. Se clasifica según la hora en que llegó la pregunta.` + (d.errors.length ? ' ⚠️ ' + d.errors.join(' · ') : '');
   const pct = (g) => g.within_1h == null ? '—' : g.within_1h + '%';
   $('qtDaysRows').innerHTML = d.by_day.map(x => `<tr><td>${DOWN[x.dow]}</td><td style="text-align:right">${x.all.questions}</td><td style="text-align:right"><b>${qtFmt(x.all.avg_min)}</b></td><td style="text-align:right">${qtFmt(x.work.avg_min)}</td><td style="text-align:right">${qtFmt(x.off.avg_min)}</td><td style="text-align:right">${pct(x.all)}</td></tr>`).join('');
   $('qtAccRows').innerHTML = d.by_account.map(x => `<tr><td>${esc(x.account)}</td><td style="text-align:right">${x.questions}</td><td style="text-align:right"><b>${qtFmt(x.avg_min)}</b></td><td style="text-align:right">${qtFmt(x.median_min)}</td><td style="text-align:right">${pct(x)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Sin datos.</td></tr>';
   $('qtFrom').value = h.from; $('qtTo').value = h.to;
+  if (document.activeElement !== $('qtOff')) $('qtOff').value = (h.off_dates || []).map(x => { const [y, m, dd] = x.split('-'); return `${Number(dd)}/${Number(m)}/${y}`; }).join(', ');
   $('qtDaysPick').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(x => `<label style="display:inline-flex;gap:3px;align-items:center"><input type="checkbox" data-qtd="${x}" ${h.days.includes(x) ? 'checked' : ''}>${DOWN[x].slice(0, 3)}</label>`).join('');
 }
 $('qtDays').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; qtDays = b.dataset.d; $('qtMonth').value = ''; $('qtDays').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); loadQStats(); };
@@ -5429,9 +5431,13 @@ $('qtDays').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) r
   $('qtMonth').innerHTML = o; })();
 $('qtMonth').onchange = () => { const v = $('qtMonth').value; if (!v) return; qtDays = v; $('qtDays').querySelectorAll('button').forEach(x => x.classList.remove('on')); loadQStats(); };
 $('qtAcc').onchange = loadQStats;
+function qtParseOff(v) {
+  const yNow = new Date().getFullYear();
+  return String(v || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/); if (!m) return null; const y = m[3] ? Number(m[3].length === 2 ? '20' + m[3] : m[3]) : yNow; return `${y}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`; }).filter(Boolean);
+}
 $('qtSave').onclick = async () => {
   const days = [...document.querySelectorAll('[data-qtd]')].filter(x => x.checked).map(x => Number(x.dataset.qtd));
-  const d = await (await fetch('/api/questions/hours', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: $('qtFrom').value, to: $('qtTo').value, days }) })).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
+  const d = await (await fetch('/api/questions/hours', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: $('qtFrom').value, to: $('qtTo').value, days, off_dates: qtParseOff($('qtOff').value) }) })).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
   $('qtMsg').innerHTML = d.ok ? '<span style="color:var(--ok)">✓ Guardado</span>' : `<span class="err-t">${esc(d.error)}</span>`;
   if (d.ok) loadQStats();
 };
