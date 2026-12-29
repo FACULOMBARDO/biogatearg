@@ -427,17 +427,17 @@
 </section>
 <section id="viewDispatch" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
-    <h1 class="page-title">Control de despacho <span class="muted" style="font-size:15px;font-weight:500">· lo que Mercado Libre ya ve despachado hoy contra lo escaneado en el panel</span></h1>
+    <h1 class="page-title">Control de despacho <span class="muted" style="font-size:15px;font-weight:500">· a qué hora se despachó cada pedido y qué falta despachar</span></h1>
     <div class="row" style="gap:6px"><button class="btn" id="dpCheck">↻ Actualizar estados</button></div>
   </div>
   <div id="dpCards" class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
   <div class="card" style="padding:10px 14px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
-    <div class="seg" id="dpTab"><button data-t="miss" class="on">Faltan escanear</button><button data-t="pend">Por despachar</button><button data-t="stuck">Escaneados que no salieron</button><button data-t="all">Todos los de hoy</button></div>
+    <div class="seg" id="dpTab"><button data-t="pend" class="on">Por despachar</button><button data-t="done">Despachados hoy</button><button data-t="all">Todos los de hoy</button></div>
     <select id="dpType"><option value="">Todos los envíos</option><option value="self_service">Flex</option><option value="me">Mercado Envíos (centro de envíos, Places, Colecta)</option></select>
     <select id="dpAcc"><option value="">Todas las cuentas</option></select>
     <input type="search" id="dpQ" placeholder="Buscar comprador, producto o envío…" style="flex:1;max-width:260px">
   </div><div id="dpInfo" class="muted" style="font-size:12.5px;margin-top:8px"></div></div>
-  <div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table"><thead><tr><th>Cuenta</th><th>Tipo</th><th>Comprador y producto</th><th>Estado en Mercado Libre</th><th>Despachado <span class="muted" style="font-weight:400">(hora que lo escaneó el centro / ML)</span></th><th>Escaneado en el panel</th><th>Límite despacho</th><th></th></tr></thead><tbody id="dpRows"></tbody></table></div></div>
+  <div class="card" style="padding:0"><div class="table-wrap"><table class="sales-table"><thead><tr><th>Cuenta</th><th>Tipo</th><th>Comprador y producto</th><th>Estado en Mercado Libre</th><th>Hora de despacho <span class="muted" style="font-weight:400">(cuando lo escaneó el centro / ML)</span></th><th>Límite despacho</th><th></th></tr></thead><tbody id="dpRows"></tbody></table></div></div>
 </section>
 <section id="viewManual" hidden>
   <div class="row" style="justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
@@ -4657,25 +4657,23 @@ function cpRenderJob(job) {
 let emItems = [], emSel = new Set();
 const EM_ZN = { CAPITAL: 'Capital', GBA1: 'GBA 1', GBA2: 'GBA 2', GBA3: 'GBA 3' };
 // ---------- Control de despacho ----------
-let dpData = { rows: [] }, dpTab = 'miss', dpTimer = null;
+let dpData = { rows: [] }, dpTab = 'pend', dpTimer = null;
 const dpTime = (d) => d ? new Date(d).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
 const dpDay = (d) => d ? new Date(new Date(d).getTime() - 3 * 3600e3).toISOString().slice(0, 10) : '';
 function dpGroups() {
   const t = dpData.today, R = dpData.rows || [];
   const shippedToday = (r) => r.shipped_at && dpDay(r.shipped_at) === t;
   return {
-    miss: R.filter(r => shippedToday(r) && !r.scanned_at),
-    pend: R.filter(r => r.status === 'ready_to_ship' && !r.shipped_at && !r.scanned_at),
-    stuck: R.filter(r => r.status === 'ready_to_ship' && !r.shipped_at && r.scanned_at),
-    ok: R.filter(r => shippedToday(r) && r.scanned_at),
-    all: R.filter(r => shippedToday(r) || (r.status === 'ready_to_ship' && !r.shipped_at) || dpDay(r.scanned_at) === t),
+    pend: R.filter(r => r.status === 'ready_to_ship' && !r.shipped_at),
+    done: R.filter(r => shippedToday(r)),
+    all: R.filter(r => shippedToday(r) || (r.status === 'ready_to_ship' && !r.shipped_at)),
   };
 }
 async function loadDispatch(force) {
   if (force) { $('dpCheck').disabled = true; $('dpCheck').textContent = 'Consultando Mercado Libre…'; }
   const d = await (await fetch('/api/dispatch' + (force ? '/check' : ''), force ? { method: 'POST' } : {})).json().catch(() => ({ ok: false, error: 'Sin conexión.' }));
   $('dpCheck').disabled = false; $('dpCheck').textContent = '↻ Actualizar estados';
-  if (!d.ok) { $('dpRows').innerHTML = `<tr><td colspan="8" class="err-t" style="padding:16px">${esc(d.error)}</td></tr>`; return; }
+  if (!d.ok) { $('dpRows').innerHTML = `<tr><td colspan="6" class="err-t" style="padding:16px">${esc(d.error)}</td></tr>`; return; }
   dpData = d;
   const accs = [...new Set(d.rows.map(r => r.account))].sort(), cur = $('dpAcc').value;
   $('dpAcc').innerHTML = '<option value="">Todas las cuentas</option>' + accs.map(a => `<option${a === cur ? ' selected' : ''}>${esc(a)}</option>`).join('');
@@ -4684,9 +4682,9 @@ async function loadDispatch(force) {
   if (d.running || !d.at) dpTimer = setTimeout(() => { if (!$('viewDispatch').hidden) loadDispatch(); }, 8000);
 }
 function dpRender() {
-  const g = dpGroups(), late = g.pend.concat(g.stuck).filter(r => r.deadline && new Date(r.deadline) < new Date());
+  const g = dpGroups(), late = g.pend.filter(r => r.deadline && new Date(r.deadline) < new Date());
   const card = (n, t, col, tab) => `<div class="card" data-dptab="${tab}" style="flex:1;min-width:170px;padding:12px 14px;cursor:pointer;margin:0;${dpTab === tab ? 'outline:2px solid var(--brand)' : ''}"><div style="font-size:28px;font-weight:800;color:${col}">${n}</div><div class="muted" style="font-size:13px">${t}</div></div>`;
-  $('dpCards').innerHTML = card(g.miss.length, 'salieron hoy y faltan escanear', g.miss.length ? '#ff7b72' : 'var(--text)', 'miss') + card(g.pend.length, `por despachar${late.length ? ' · ' + late.length + ' pasados de hora' : ''}`, late.length ? '#ff7b72' : g.pend.length ? '#f2b84b' : 'var(--text)', 'pend') + card(g.stuck.length, 'escaneados que ML sigue viendo sin despachar', g.stuck.length ? '#f2b84b' : 'var(--text)', 'stuck') + card(g.ok.length, 'despachados hoy y escaneados', '#56d364', 'all');
+  $('dpCards').innerHTML = card(g.pend.length, `por despachar${late.length ? ' · ' + late.length + ' pasados de hora' : ''}`, late.length ? '#ff7b72' : g.pend.length ? '#f2b84b' : 'var(--text)', 'pend') + card(g.done.length, 'despachados hoy', '#56d364', 'done');
   document.querySelectorAll('#dpTab button').forEach(b => b.classList.toggle('on', b.dataset.t === dpTab));
   const q = $('dpQ').value.trim().toLowerCase(), ty = $('dpType').value, ac = $('dpAcc').value;
   const list = (g[dpTab] || []).filter(r => (!ac || r.account === ac) && (!ty || (ty === 'me' ? r.type !== 'self_service' : r.type === ty)) && (!q || [r.buyer, r.items, r.shipment_id, r.order_id, r.city].join(' ').toLowerCase().includes(q)))
@@ -4698,10 +4696,9 @@ function dpRender() {
     <td style="max-width:340px"><b>${esc(r.buyer)}</b> <span class="muted" style="font-size:12px">· envío ${esc(r.shipment_id)}</span><div style="font-size:12.5px">${esc(r.items)}</div><div class="muted" style="font-size:12px">${esc([r.city, r.state].filter(Boolean).join(', '))}</div></td>
     <td><b style="color:${stCol(r)}">${esc(r.label)}</b>${r.delivered_at ? `<div class="muted" style="font-size:12px">entregado ${dpTime(r.delivered_at)}</div>` : ''}</td>
     <td style="white-space:nowrap">${r.shipped_at ? `<b style="color:#56d364">${dpTime(r.shipped_at)}</b>` : '<span class="muted">Todavía no</span>'}</td>
-    <td style="white-space:nowrap">${r.scanned_at ? `✓ ${dpTime(r.scanned_at)}` : '<span style="color:#ff7b72;font-weight:700">No</span>'}</td>
     <td style="white-space:nowrap">${r.status === 'ready_to_ship' && !r.shipped_at && r.deadline ? `<span style="color:${over ? '#ff7b72' : 'inherit'};font-weight:${over ? 700 : 400}">${dpTime(r.deadline)}${over ? ' · pasado' : ''}</span>` : '<span class="muted">—</span>'}</td>
-    <td>${r.scanned_at ? '' : `<button class="btn small" data-dpscan="${esc(r.shipment_id)}" data-acc="${esc(r.account_id)}" title="Lo carga en Envíos Flex como si lo hubieras escaneado">＋ Marcar escaneado</button>`}</td></tr>`;
-  }).join('') || `<tr><td colspan="8" class="muted" style="padding:24px;text-align:center">${dpData.at ? ({ miss: 'No falta escanear ninguno de los que salieron hoy.', pend: 'No queda nada por despachar.', stuck: 'Todos los escaneados ya figuran despachados.', all: 'No hay envíos hoy.' })[dpTab] : 'Consultando Mercado Libre por primera vez…'}</td></tr>`;
+    </tr>`;
+  }).join('') || `<tr><td colspan="6" class="muted" style="padding:24px;text-align:center">${dpData.at ? ({ pend: 'No queda nada por despachar.', done: 'Todavía no se despachó nada hoy.', all: 'No hay envíos hoy.' })[dpTab] : 'Consultando Mercado Libre por primera vez…'}</td></tr>`;
   $('dpInfo').textContent = dpData.at ? `Estados de Mercado Libre al ${dpTime(dpData.at)} · se actualiza solo cada 10 minutos${dpData.running ? ' · actualizando ahora…' : ''}${(dpData.errors || []).length ? ' · ' + dpData.errors.join(' · ') : ''}` : 'Consultando…';
 }
 $('dpCheck').onclick = () => loadDispatch(true);
