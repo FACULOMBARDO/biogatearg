@@ -527,3 +527,6 @@ En Envíos Flex cada envío muestra además su estado en ML (en camino, entregad
 ## Dos versiones del mismo producto (sin cuotas + cuotas)
 - **Publicar**: tildá "Publicar también otra versión al mismo tiempo", elegí el otro tipo (por defecto, 3 cuotas sin interés si la primera es sin cuotas) y su precio. "＝ Que me quede lo mismo" calcula el precio para que te quede lo mismo que en la primera. Se crean las 2 publicaciones con un solo toque.
 - **Copiar publicaciones**: "Publicar también otra versión" + "Precio de esa versión" (% sobre el precio de la primera). El plan de 3 cuotas se busca en la categoría de cada publicación.
+
+## Variantes al publicar
+Publicar → fotos → "Tiene variantes": elegís qué cambia (sabor, color, talle; las opciones son las que permite la categoría) y cargás cada variante con sus fotos (hasta 10), stock, código universal y SKU. Las fotos generales van en todas. El panel le pregunta a Mercado Libre (sin publicar) qué forma acepta la categoría: una publicación con variantes, o una publicación por variante con el mismo nombre (ML las muestra juntas, como pasa en Suplementos). Las fotos de variantes se guardan en Vercel Blob y ML las baja de ese link.
